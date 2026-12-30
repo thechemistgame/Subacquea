@@ -1,0 +1,2815 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="dashboard">
+  <meta name="design-style" content="aurora">
+  <title>Analisi Meteo-Marina e Pesca in Apnea — Tenerife</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+  <script>
+	const manifest = {
+	  name: "Pesca Sub Pro",
+	  short_name: "Pesca Sub",
+	  start_url: "./",
+	  display: "standalone",
+	  background_color: "#020813",
+	  theme_color: "#071527"
+	};
+
+	const blob = new Blob(
+	  [JSON.stringify(manifest)],
+	  { type: "application/manifest+json" }
+	);
+
+	const manifestURL = URL.createObjectURL(blob);
+
+	const link = document.createElement("link");
+	link.rel = "manifest";
+	link.href = manifestURL;
+
+	document.head.appendChild(link);
+</script>
+  <style>
+    :root {
+      color-scheme: dark;
+
+      /* Aurora Palette */
+      --background: #0c1214;
+      --surface-container-low: #111a1e;
+      --surface-container: #152024;
+      --surface-container-high: #1c2a30;
+
+      --on-surface: #edf3f5;
+      --on-surface-variant: #94a8b0;
+
+      --outline: #38515c;
+      --outline-variant: #213138;
+
+      --primary: #63c7d6;
+      --on-primary: #081214;
+      --primary-container: #163840;
+      --on-primary-container: #c7f0f7;
+      --secondary: #5d7882;
+      --tertiary: #87d69b;
+      --error: #f27474;
+      --on-error: #1a0606;
+
+      /* Data Series */
+      --data-1: #63c7d6;
+      --data-1-fill: rgba(99, 199, 214, 0.12);
+      --data-2: #87d69b;
+      --data-2-fill: rgba(135, 214, 155, 0.28);
+      --data-3: #e8b954;
+      --data-4: #f08c70;
+      --data-context: #415861;
+
+      /* Semantic */
+      --positive: #87d69b;
+      --warning: #e8b954;
+      --focus: #63c7d6;
+
+      /* Typography */
+      --font-headline: 'Instrument Sans', sans-serif;
+      --font-body: 'Plus Jakarta Sans', sans-serif;
+      --font-label: 'Geist Mono', monospace;
+
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* Shape & Effects */
+      --rounded: 0.5rem;
+      --rounded-lg: 0.75rem;
+      --rounded-full: 9999px;
+
+      --hairline: 1px solid var(--outline-variant);
+      --hairline-strong: 1px solid var(--outline);
+      --panel-gradient: linear-gradient(180deg, #162226 0%, #111a1e 100%);
+      --score-card-gradient: linear-gradient(180deg, #162e35 0%, #111a1e 100%);
+      --heading-tracking: -0.025em;
+      --label-tracking: 0.06em;
+      --sage-tint: color-mix(in srgb, var(--tertiary) 13%, transparent);
+      --cyan-tint: color-mix(in srgb, var(--primary) 13%, transparent);
+      --amber-tint: color-mix(in srgb, var(--warning) 14%, transparent);
+      --coral-tint: color-mix(in srgb, var(--data-4) 14%, transparent);
+      --error-tint: color-mix(in srgb, var(--error) 14%, transparent);
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1340px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Header */
+    .hero-header {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      padding-bottom: var(--space-md);
+      border-bottom: var(--hairline);
+    }
+    .title {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 600;
+      letter-spacing: var(--heading-tracking);
+      line-height: 1.1;
+      color: var(--on-surface);
+    }
+    .subtitle {
+      margin: 0;
+      font-size: var(--body-size);
+      color: var(--on-surface-variant);
+      max-width: 72ch;
+    }
+
+    /* Control Bar */
+    .controls-panel {
+      background: var(--panel-gradient);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      display: grid;
+      grid-template-columns: minmax(240px, 1.35fr) minmax(240px, 1.1fr) minmax(220px, 1.1fr) auto;
+      gap: var(--space-md);
+      align-items: end;
+    }
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .data-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .select-input, .num-input {
+      height: 44px;
+      background: var(--background);
+      color: var(--on-surface);
+      border: var(--hairline-strong);
+      border-radius: var(--rounded);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      padding: 0 var(--space-md);
+      transition: border-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+      width: 100%;
+    }
+    .select-input {
+      padding-right: var(--space-xl);
+      cursor: pointer;
+    }
+    .select-input:hover, .num-input:hover {
+      border-color: var(--primary);
+    }
+    .date-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-xs);
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-xs);
+      min-height: 44px;
+    }
+    .date-btn {
+      min-height: 36px;
+      border: none;
+      border-radius: calc(var(--rounded) - 2px);
+      background: transparent;
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      cursor: pointer;
+      padding: var(--space-xs) var(--space-sm);
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .date-btn:hover {
+      color: var(--on-surface);
+      background: var(--surface-container-high);
+    }
+    .date-btn.active {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 45%, transparent);
+    }
+    .slider-well {
+      height: 44px;
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: 0 var(--space-md);
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      background: var(--surface-container-high);
+      border-radius: var(--rounded-full);
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--primary);
+      border: 2px solid var(--on-primary);
+      cursor: pointer;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--primary);
+      border: 2px solid var(--on-primary);
+      cursor: pointer;
+    }
+    .mono-val {
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .action-row {
+      display: flex;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+    .btn {
+      height: 44px;
+      padding: 0 var(--space-md);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      cursor: pointer;
+      border: var(--hairline-strong);
+      background: transparent;
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+      white-space: nowrap;
+    }
+    .btn:hover {
+      background: var(--surface-container-high);
+      border-color: var(--primary);
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    .btn-primary:hover {
+      background: var(--on-primary-container);
+      border-color: var(--on-primary-container);
+    }
+    .btn-fav.is-fav {
+      background: var(--amber-tint);
+      border-color: var(--warning);
+      color: var(--warning);
+    }
+
+    /* Panels */
+    .panel {
+      background: var(--panel-gradient);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      border-bottom: var(--hairline);
+      padding-bottom: var(--space-sm);
+    }
+    .section-title {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 600;
+      letter-spacing: var(--heading-tracking);
+      line-height: 1.15;
+      color: var(--on-surface);
+    }
+    .section-sub {
+      margin: 0;
+      font-size: var(--label-size);
+      font-family: var(--font-label);
+      color: var(--on-surface-variant);
+      text-transform: uppercase;
+      letter-spacing: var(--label-tracking);
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: 1.35fr repeat(4, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .kpi-card {
+      background: var(--panel-gradient);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .kpi-score-card {
+      background: var(--score-card-gradient);
+      border-color: color-mix(in srgb, var(--primary) 35%, var(--outline-variant));
+    }
+    .metric-value {
+      font-family: var(--font-headline);
+      font-size: clamp(1.5rem, 1.3rem + 0.8vw, 2rem);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: var(--heading-tracking);
+      line-height: 1.08;
+      color: var(--on-surface);
+    }
+    .metric-sub {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+      flex-wrap: wrap;
+    }
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border-radius: var(--rounded);
+      padding: 2px var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      line-height: 1.4;
+    }
+    .chip-positive {
+      background: var(--sage-tint);
+      color: var(--tertiary);
+      border: 1px solid color-mix(in srgb, var(--tertiary) 35%, transparent);
+    }
+    .chip-cyan {
+      background: var(--cyan-tint);
+      color: var(--primary);
+      border: 1px solid color-mix(in srgb, var(--primary) 35%, transparent);
+    }
+    .chip-warning {
+      background: var(--amber-tint);
+      color: var(--warning);
+      border: 1px solid color-mix(in srgb, var(--warning) 35%, transparent);
+    }
+    .chip-danger {
+      background: var(--error-tint);
+      color: var(--error);
+      border: 1px solid color-mix(in srgb, var(--error) 35%, transparent);
+    }
+
+    .score-bars {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-xs) var(--space-md);
+      margin-top: var(--space-xs);
+    }
+    .mini-bar-row {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .mini-bar-label {
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      color: var(--on-surface-variant);
+      display: flex;
+      justify-content: space-between;
+    }
+    .mini-track {
+      height: 5px;
+      background: var(--background);
+      border-radius: var(--rounded-full);
+      overflow: hidden;
+    }
+    .mini-fill {
+      height: 100%;
+      border-radius: var(--rounded-full);
+      background: var(--primary);
+      transition: width var(--dur-short) var(--ease-out);
+    }
+
+    /* Main Workspace */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .stack-col {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+
+    /* Map Container */
+    .zone-filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+    .zone-pill {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      background: var(--background);
+      border: var(--hairline);
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .zone-pill:hover {
+      border-color: var(--primary);
+      color: var(--on-surface);
+    }
+    .zone-pill.active {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: var(--primary);
+    }
+
+    .map-well {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      position: relative;
+      overflow: hidden;
+      min-height: 380px;
+    }
+    .tenerife-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      min-height: 380px;
+    }
+    .map-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .legend-swatch {
+      width: 12px;
+      height: 4px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+    .spot-marker {
+      cursor: pointer;
+      transition: transform var(--dur-micro) var(--ease-out);
+    }
+    .spot-marker:hover .spot-dot {
+      r: 8.5;
+    }
+    .spot-label-bg {
+      fill: var(--surface-container-high);
+      stroke: var(--outline);
+      stroke-width: 1;
+    }
+
+    /* Chart Container */
+    .chart-well {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      min-height: 320px;
+      position: relative;
+    }
+    .chart-canvas-wrap {
+      position: relative;
+      height: 290px;
+      min-height: 290px;
+      width: 100%;
+    }
+
+    /* Spot Profile & Species */
+    .spot-specs-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+    .spec-well {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+    }
+    .spec-val {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      color: var(--on-surface);
+      margin-top: 2px;
+    }
+    .species-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: var(--space-sm);
+    }
+    .species-card {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .species-name {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--on-surface);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .species-local {
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      color: var(--primary);
+    }
+    .species-meta {
+      font-size: 0.8rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* Best-Time Predictive Windows */
+    .window-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .window-card {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+    .window-card.top-pick {
+      border-color: color-mix(in srgb, var(--tertiary) 45%, var(--outline-variant));
+      background: linear-gradient(180deg, color-mix(in srgb, var(--tertiary) 7%, var(--background)) 0%, var(--background) 100%);
+    }
+    .window-time {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      color: var(--on-surface);
+    }
+    .window-reasons {
+      font-size: 0.85rem;
+      color: var(--on-surface-variant);
+      margin-top: 2px;
+    }
+
+    /* Lower Analytical Grid */
+    .lower-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    /* Visibility Calculator */
+    .calc-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+      align-items: end;
+    }
+    .calc-result-box {
+      background: var(--background);
+      border: 1px solid color-mix(in srgb, var(--primary) 40%, var(--outline-variant));
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+    .dual-input-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 78px;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      background: var(--background);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+    th {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: var(--label-tracking);
+      color: var(--on-surface-variant);
+      text-align: left;
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--hairline-strong);
+      background: var(--surface-container-low);
+      white-space: nowrap;
+    }
+    td {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--hairline);
+      color: var(--on-surface);
+      vertical-align: middle;
+    }
+    tr:last-child td { border-bottom: none; }
+    .td-num {
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      white-space: nowrap;
+    }
+    tr.active-day-row {
+      background: color-mix(in srgb, var(--primary) 8%, transparent);
+    }
+
+    /* Legal & Safety Banner */
+    .legal-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: var(--space-md);
+    }
+    .legal-card {
+      background: var(--background);
+      border: var(--hairline);
+      border-left: 3px solid var(--warning);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+    }
+    .legal-card.legal-ok {
+      border-left-color: var(--tertiary);
+    }
+    .legal-card.legal-danger {
+      border-left-color: var(--error);
+    }
+    .legal-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 0.95rem;
+      margin: 0 0 var(--space-xs) 0;
+      color: var(--on-surface);
+    }
+    .legal-body {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--on-surface-variant);
+      line-height: 1.5;
+    }
+
+    /* Favorites drawer bar */
+    .fav-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      font-size: 0.85rem;
+      color: var(--on-surface-variant);
+    }
+    .fav-chip-btn {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded);
+      background: var(--surface-container-high);
+      border: var(--hairline);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .fav-chip-btn:hover { border-color: var(--primary); color: var(--primary); }
+
+    .inline-feedback {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--tertiary);
+      min-height: 1.2em;
+    }
+
+    .footer-note {
+      border-top: var(--hairline);
+      padding-top: var(--space-md);
+      font-size: 0.82rem;
+      color: var(--on-surface-variant);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    /* Responsive */
+    @media (max-width: 1080px) {
+      .controls-panel {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .kpi-score-card {
+        grid-column: 1 / -1;
+      }
+      .workspace-grid, .lower-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-md);
+      }
+      .controls-panel {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .kpi-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .calc-grid, .spot-specs-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-grid">
+    <!-- Header -->
+    <header class="hero-header">
+      <h1 class="title">Analisi Meteo-Marina e Pesca in Apnea — Tenerife</h1>
+      <p class="subtitle">Cruscotto operativo per le tre zone regolamentate dell’isola (Suroeste, Sureste, Nordeste): temperatura superficiale, moto ondoso, vento costiero, marea armonica e coefficiente (20–120), fasi solunari e stima della visibilità subacquea per il periodo 30 dicembre 2026 – 1 gennaio 2027.</p>
+    </header>
+
+    <!-- Primary Controls -->
+    <section class="controls-panel" aria-label="Controlli di selezione zona, data e orario">
+      <div class="control-group">
+        <label class="data-label" for="spot-select">
+          <span>Spot di Immersione (Zone Legali Canarie)</span>
+          <span id="spot-zone-tag" class="mono-val">SUROESTE</span>
+        </label>
+        <select id="spot-select" class="select-input" onchange="onSpotChange(this.value)"></select>
+      </div>
+
+      <div class="control-group">
+        <span class="data-label">Finestra Previsionale 3 Giorni</span>
+        <div class="date-tabs" role="group" aria-label="Seleziona data previsione">
+          <button type="button" class="date-btn active" id="day-btn-0" onclick="selectDay(0)">Mer 30 Dic</button>
+          <button type="button" class="date-btn" id="day-btn-1" onclick="selectDay(1)">Gio 31 Dic</button>
+          <button type="button" class="date-btn" id="day-btn-2" onclick="selectDay(2)">Ven 1 Gen</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label class="data-label" for="hour-slider">
+          <span>Ora di Analisi Locale (WET / UTC+0)</span>
+          <span id="hour-readout" class="mono-val">09:00</span>
+        </label>
+        <div class="slider-well">
+          <input type="range" id="hour-slider" min="6" max="20" step="1" value="9" oninput="onHourChange(this.value)">
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button type="button" id="fav-toggle-btn" class="btn btn-fav" onclick="toggleFavoriteSpot()" aria-pressed="false">
+          <i data-lucide="bookmark" aria-hidden="true"></i>
+          <span id="fav-btn-label">Salva Spot</span>
+        </button>
+        <button type="button" class="btn btn-primary" onclick="exportBriefing()">
+          <i data-lucide="download" aria-hidden="true"></i>
+          <span>Briefing</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Favorites & Status Strip -->
+    <div class="fav-strip" id="fav-strip" aria-live="polite">
+      <span class="data-label">Spot Salvati:</span>
+      <span id="fav-list-container">Nessuno spot salvato — premi «Salva Spot» per memorizzare le tue poste preferite a Tenerife.</span>
+      <span id="action-feedback" class="inline-feedback" style="margin-left:auto;"></span>
+    </div>
+
+    <!-- Top KPI Summary Strip -->
+    <section class="kpi-grid" aria-label="Indicatori meteo-marini principali">
+      <!-- Overall Score -->
+      <article class="kpi-card kpi-score-card">
+        <div class="data-label">
+          <span>Indice Pesca in Apnea</span>
+          <span id="score-verdict-badge" class="status-chip chip-positive">OTTIMALE</span>
+        </div>
+        <div style="display:flex; align-items:baseline; gap:var(--space-sm);">
+          <div class="metric-value" id="kpi-score">86</div>
+          <span class="metric-sub">/ 100 · <span id="kpi-daylight-tag">Luce Diurna</span></span>
+        </div>
+        <div class="score-bars">
+          <div class="mini-bar-row">
+            <div class="mini-bar-label"><span>Riparo / Onda</span><span id="sub-wave">92%</span></div>
+            <div class="mini-track"><div class="mini-fill" id="bar-wave" style="width:92%;"></div></div>
+          </div>
+          <div class="mini-bar-row">
+            <div class="mini-bar-label"><span>Visibilità</span><span id="sub-vis">88%</span></div>
+            <div class="mini-track"><div class="mini-fill" id="bar-vis" style="width:88%; background:var(--tertiary);"></div></div>
+          </div>
+          <div class="mini-bar-row">
+            <div class="mini-bar-label"><span>Flusso Marea</span><span id="sub-tide">84%</span></div>
+            <div class="mini-track"><div class="mini-fill" id="bar-tide" style="width:84%;"></div></div>
+          </div>
+          <div class="mini-bar-row">
+            <div class="mini-bar-label"><span>Solunare</span><span id="sub-solunar">76%</span></div>
+            <div class="mini-track"><div class="mini-fill" id="bar-solunar" style="width:76%; background:var(--data-3);"></div></div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Sea Surface Temp & Swell -->
+      <article class="kpi-card">
+        <div class="data-label">
+          <span>Mare &amp; Temperatura (SST)</span>
+          <i data-lucide="waves" aria-hidden="true"></i>
+        </div>
+        <div class="metric-value" id="kpi-wave">0.5 m · 13 s</div>
+        <div class="metric-sub">
+          <span id="kpi-swell-dir" class="status-chip chip-cyan">NW 315°</span>
+          <span>SST: <strong id="kpi-sst" style="color:var(--on-surface);">20.8 °C</strong></span>
+        </div>
+      </article>
+
+      <!-- Wind & Shelter -->
+      <article class="kpi-card">
+        <div class="data-label">
+          <span>Vento &amp; Esposizione</span>
+          <i data-lucide="wind" aria-hidden="true"></i>
+        </div>
+        <div class="metric-value" id="kpi-wind">6 kt ENE</div>
+        <div class="metric-sub">
+          <span id="kpi-shelter-badge" class="status-chip chip-positive">Costa Riparata</span>
+          <span id="kpi-wind-kmh">11 km/h</span>
+        </div>
+      </article>
+
+      <!-- Tide State & Coefficient -->
+      <article class="kpi-card">
+        <div class="data-label">
+          <span>Marea &amp; Coef. (20–120)</span>
+          <i data-lucide="arrow-up-down" aria-hidden="true"></i>
+        </div>
+        <div class="metric-value" id="kpi-tide">+0.24 m</div>
+        <div class="metric-sub">
+          <span id="kpi-tide-dir" class="status-chip chip-cyan">Calante ↓</span>
+          <span>Coef: <strong id="kpi-coef" style="color:var(--on-surface);">57–53</strong></span>
+        </div>
+        <div class="metric-sub" id="kpi-next-tide">Prossima Bajamar 12:22 (−0.72 m)</div>
+      </article>
+
+      <!-- Underwater Visibility & Solunar -->
+      <article class="kpi-card">
+        <div class="data-label">
+          <span>Visibilità &amp; Solunare</span>
+          <i data-lucide="eye" aria-hidden="true"></i>
+        </div>
+        <div class="metric-value" id="kpi-vis">18.5 m</div>
+        <div class="metric-sub">
+          <span id="kpi-solunar-badge" class="status-chip chip-warning">Luna Calante 64%</span>
+        </div>
+        <div class="metric-sub" id="kpi-solunar-next">Maggiore 05:35–07:35 · Min 11:48</div>
+      </article>
+    </section>
+
+    <!-- Primary Workspace: Map + Chart (Left) | Spot Profile + Best Windows (Right) -->
+    <main class="workspace-grid">
+      <div class="stack-col">
+        <!-- Interactive Tenerife Legal Zones Vector Map -->
+        <section class="panel" aria-label="Mappa interattiva delle zone legali di Tenerife">
+          <div class="panel-header">
+            <div>
+              <h2 class="section-title">Mappa Zone Consentite — Tenerife</h2>
+              <p class="section-sub">Seleziona un settore o clicca un punto costa per aggiornare la telemetria</p>
+            </div>
+            <div class="zone-filter-bar" role="group" aria-label="Filtra per zona regolamentata">
+              <button type="button" class="zone-pill active" id="zfilter-all" onclick="filterMapZone('all')">Tutte</button>
+              <button type="button" class="zone-pill" id="zfilter-suroeste" onclick="filterMapZone('suroeste')">Suroeste</button>
+              <button type="button" class="zone-pill" id="zfilter-sureste" onclick="filterMapZone('sureste')">Sureste</button>
+              <button type="button" class="zone-pill" id="zfilter-nordeste" onclick="filterMapZone('nordeste')">Nordeste</button>
+            </div>
+          </div>
+
+          <div class="map-well">
+            <svg id="tenerife-map" class="tenerife-svg" viewBox="0 0 760 480" role="img" aria-label="Mappa schematica costiera di Tenerife con zone di pesca in apnea consentite e vettori vento/onda">
+              <defs>
+                <pattern id="ocean-grid" width="32" height="32" patternUnits="userSpaceOnUse">
+                  <path d="M 32 0 L 0 0 0 32" fill="none" stroke="var(--outline-variant)" stroke-width="0.6" opacity="0.45"/>
+                </pattern>
+                <marker id="arrow-wind" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--data-3)"/>
+                </marker>
+                <marker id="arrow-swell" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--data-1)"/>
+                </marker>
+              </defs>
+
+              <!-- Ocean Grid -->
+              <rect width="760" height="480" fill="url(#ocean-grid)"/>
+
+              <!-- Compass Rose & Scale -->
+              <g transform="translate(690, 56)" aria-hidden="true">
+                <circle r="24" fill="var(--surface-container-low)" stroke="var(--outline-variant)" stroke-width="1"/>
+                <text x="0" y="-11" text-anchor="middle" fill="var(--primary)" font-family="var(--font-label)" font-size="10" font-weight="600">N</text>
+                <text x="14" y="3" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="9">E</text>
+                <text x="0" y="18" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="9">S</text>
+                <text x="-14" y="3" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="9">O</text>
+              </g>
+              <g transform="translate(24, 448)" aria-hidden="true">
+                <line x1="0" y1="0" x2="72" y2="0" stroke="var(--on-surface-variant)" stroke-width="1.5"/>
+                <line x1="0" y1="-4" x2="0" y2="4" stroke="var(--on-surface-variant)" stroke-width="1.5"/>
+                <line x1="72" y1="-4" x2="72" y2="4" stroke="var(--on-surface-variant)" stroke-width="1.5"/>
+                <text x="36" y="-8" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">≈ 10 km</text>
+              </g>
+
+              <!-- Dynamic Wind & Swell Vectors (populated by JS) -->
+              <g id="map-vectors"></g>
+
+              <!-- Tenerife Island Mass (Geographically Proportioned Vector Coastline) -->
+              <!-- Coordinate mapping: lon [-17.02 .. -16.05] -> x [70..690], lat [28.64 .. 27.94] -> y [40..440] -->
+              <path d="M 118 206 L 142 192 L 178 190 L 218 188 L 265 182 L 315 170 L 352 152 L 395 130 L 442 106 L 478 88 L 512 68 L 548 64 L 585 68 L 626 76 L 642 90 L 620 108 L 586 128 L 548 158 L 512 194 L 472 246 L 448 292 L 424 338 L 386 382 L 336 410 L 288 416 L 268 414 L 242 390 L 218 352 L 195 316 L 176 286 L 154 252 L 128 224 Z"
+                    fill="var(--surface-container-high)" stroke="var(--outline)" stroke-width="1.5" stroke-linejoin="round"/>
+
+              <!-- Teide Volcano Relief Contour -->
+              <g opacity="0.55" aria-hidden="true">
+                <ellipse cx="305" cy="245" rx="64" ry="40" fill="none" stroke="var(--outline)" stroke-width="0.9" stroke-dasharray="3 3"/>
+                <ellipse cx="305" cy="245" rx="34" ry="21" fill="none" stroke="var(--outline)" stroke-width="0.9"/>
+                <polygon points="305,236 311,248 299,248" fill="var(--secondary)"/>
+                <text x="305" y="264" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">TEIDE 3.715 m</text>
+              </g>
+
+              <!-- Prohibited North Coast (Punta de Teno to Punta del Hidalgo) -->
+              <path d="M 118 206 L 142 192 L 178 190 L 218 188 L 265 182 L 315 170 L 352 152 L 395 130 L 442 106 L 478 88 L 512 68"
+                    fill="none" stroke="var(--error)" stroke-width="4" stroke-dasharray="6 4" opacity="0.72"/>
+              <text x="292" y="150" text-anchor="middle" fill="var(--error)" font-family="var(--font-label)" font-size="10" transform="rotate(-14 292 150)">FASCIA NORD NON ABILITATA (TENO → HIDALGO)</text>
+
+              <!-- Prohibited Anaga / Santa Cruz Port Corridor (Punta del Hidalgo -> Igueste & S. Cruz) -->
+              <path d="M 552 154 L 520 186" fill="none" stroke="var(--error)" stroke-width="5" opacity="0.75"/>
+              <circle cx="540" cy="166" r="14" fill="var(--error-tint)" stroke="var(--error)" stroke-width="1" stroke-dasharray="3 2"/>
+              <text x="582" y="180" fill="var(--error)" font-family="var(--font-label)" font-size="9.5">PORTO S. CRUZ (500 m)</text>
+
+              <!-- LEGAL ZONE 1: SUROESTE (Punta de Rasca -> Punta de Teno) -->
+              <path id="arc-suroeste" d="M 288 416 L 268 414 L 242 390 L 218 352 L 195 316 L 176 286 L 154 252 L 128 224 L 118 206"
+                    fill="none" stroke="var(--data-1)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/>
+
+              <!-- LEGAL ZONE 2: SURESTE (Punta de Abona/Güímar -> Punta de Rasca) -->
+              <path id="arc-sureste" d="M 472 246 L 448 292 L 424 338 L 386 382 L 336 410 L 288 416"
+                    fill="none" stroke="var(--data-2)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/>
+
+              <!-- LEGAL ZONE 3: NORDESTE (Punta del Hidalgo -> San Andrés/Igueste) -->
+              <path id="arc-nordeste" d="M 512 68 L 548 64 L 585 68 L 626 76 L 642 90 L 620 108 L 586 128 L 564 146"
+                    fill="none" stroke="var(--data-3)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/>
+
+              <!-- 500m Port / 250m Bathing Exclusion Rings (Los Cristianos, Los Gigantes, Güímar) -->
+              <circle cx="256" cy="398" r="10" fill="var(--error-tint)" stroke="var(--error)" stroke-width="1" stroke-dasharray="2 2"/>
+              <circle cx="176" cy="284" r="9" fill="var(--error-tint)" stroke="var(--error)" stroke-width="1" stroke-dasharray="2 2"/>
+
+              <!-- Spot Pins rendered dynamically -->
+              <g id="map-spots-layer"></g>
+            </svg>
+          </div>
+
+          <div class="map-legend">
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--data-1);"></span>Zona Suroeste (Rasca → Teno)</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--data-2);"></span>Zona Sureste (Güímar/Abona → Rasca)</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--data-3);"></span>Zona Nordeste (Hidalgo → Igueste/S. Andrés)</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:var(--error);"></span>Aree Vietate / Porti 500 m</span>
+          </div>
+        </section>
+
+        <!-- 24h Tide, Swell & Solunar Chart -->
+        <section class="panel" aria-label="Grafico orario marea, onde e periodi solunari">
+          <div class="panel-header">
+            <div>
+              <h2 class="section-title">Profilo Orario 24h: Marea, Moto Ondoso e Solunare</h2>
+              <p class="section-sub" id="chart-subtitle">Curva armonica (m sul livello medio), altezza onda (m) e finestre solunari</p>
+            </div>
+            <span id="chart-day-summary" class="status-chip chip-cyan">Alba 07:53 · Tramonto 18:19</span>
+          </div>
+
+          <div class="chart-well">
+            <div class="chart-canvas-wrap">
+              <canvas id="tide-chart"></canvas>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column: Spot Telemetry & Species + Predictive Best Times -->
+      <div class="stack-col">
+        <!-- Spot Details & Fish Species -->
+        <section class="panel" aria-label="Scheda tecnica dello spot e specie target">
+          <div class="panel-header">
+            <div>
+              <h2 class="section-title" id="spot-title">La Caleta (Costa Adeje)</h2>
+              <p class="section-sub" id="spot-coords">28.098° N, 16.758° W · Porto ref.: Los Cristianos</p>
+            </div>
+            <span id="spot-difficulty-chip" class="status-chip chip-positive">Accesso da riva</span>
+          </div>
+
+          <p id="spot-description" style="margin:0; color:var(--on-surface-variant); font-size:0.92rem;"></p>
+
+          <div class="spot-specs-grid">
+            <div class="spec-well">
+              <div class="data-label">Batimetria Operativa</div>
+              <div class="spec-val" id="spot-depth">6 – 22 m</div>
+            </div>
+            <div class="spec-well">
+              <div class="data-label">Substrato / Fondale</div>
+              <div class="spec-val" id="spot-substrate">Basalto &amp; Sabbia</div>
+            </div>
+            <div class="spec-well">
+              <div class="data-label">Riparo Aliseo (NE)</div>
+              <div class="spec-val" id="spot-shelter">Ottimo (Sottovento)</div>
+            </div>
+            <div class="spec-well">
+              <div class="data-label">Vincolo Normativo Locale</div>
+              <div class="spec-val" id="spot-legal-note" style="font-size:0.88rem; color:var(--warning);">250 m da spiagge</div>
+            </div>
+          </div>
+
+          <div>
+            <div class="data-label" style="margin-bottom:var(--space-sm);">
+              <span>Specie Ittiche Principali &amp; Stato Attività Stimato</span>
+              <span id="species-tide-hint" style="color:var(--primary);">Marea attiva</span>
+            </div>
+            <div class="species-grid" id="species-grid"></div>
+          </div>
+        </section>
+
+        <!-- Predictive Best-Time Dive Suggestions -->
+        <section class="panel" aria-label="Suggerimenti predittivi per le migliori finestre di immersione">
+          <div class="panel-header">
+            <div>
+              <h2 class="section-title">Finestre Predittive Migliori (3 Giorni)</h2>
+              <p class="section-sub">Incrocio luce diurna, corrente di flusso/riflusso, riparo dal vento e picchi solunari</p>
+            </div>
+          </div>
+
+          <div class="window-list" id="best-windows-list"></div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Lower Grid: Underwater Visibility Calculator & 3-Day Tide Table -->
+    <section class="lower-grid" aria-label="Calcolatore visibilità subacquea e tabella maree 3 giorni">
+      <!-- Interactive Underwater Visibility Calculator -->
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="section-title">Calcolatore Visibilità Subacquea</h2>
+            <p class="section-sub">Modello empirico da energia d’onda, esposizione e risospensione</p>
+          </div>
+          <button type="button" class="btn" onclick="syncCalcFromSpot()">
+            <i data-lucide="refresh-cw" aria-hidden="true"></i>
+            <span>Carica Spot</span>
+          </button>
+        </div>
+
+        <div class="calc-result-box">
+          <div>
+            <div class="data-label">Visibilità Subacquea Stimata</div>
+            <div class="metric-value" id="calc-vis-output" style="color:var(--primary);">18.2 m</div>
+          </div>
+          <div style="text-align:right;">
+            <span id="calc-quality-badge" class="status-chip chip-positive">ECCELLENTE</span>
+            <div class="metric-sub" id="calc-technique-tip" style="margin-top:var(--space-xs); justify-content:flex-end;">Ideale per aspetto profondo</div>
+          </div>
+        </div>
+
+        <div class="calc-grid">
+          <div class="control-group">
+            <label class="data-label" for="calc-wave-num">Altezza Onda / Swell (m)</label>
+            <div class="dual-input-row">
+              <input type="range" id="calc-wave-slider" min="0.2" max="3.0" step="0.1" value="0.5" oninput="syncCalcWaveFromSlider(this.value)">
+              <input type="number" id="calc-wave-num" class="num-input" min="0.2" max="3.0" step="0.1" value="0.5" oninput="syncCalcWaveFromNumber(this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label class="data-label" for="calc-period-num">Periodo d’Onda (s)</label>
+            <div class="dual-input-row">
+              <input type="range" id="calc-period-slider" min="4" max="18" step="1" value="13" oninput="syncCalcPeriodFromSlider(this.value)">
+              <input type="number" id="calc-period-num" class="num-input" min="4" max="18" step="1" value="13" oninput="syncCalcPeriodFromNumber(this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label class="data-label" for="calc-exposure">Esposizione al Vento Locale</label>
+            <select id="calc-exposure" class="select-input" onchange="onCalcSelectChange()">
+              <option value="sheltered">Riparata (Vento da terra / sottovento)</option>
+              <option value="cross">Trasversale / Brezza laterale</option>
+              <option value="exposed">Esposta (Vento dal mare / onda viva)</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <label class="data-label" for="calc-substrate">Natura del Fondale</label>
+            <select id="calc-substrate" class="select-input" onchange="onCalcSelectChange()">
+              <option value="rock">Basalto / Roccia vulcanica profonda</option>
+              <option value="mixed">Misto Roccia-Sabbia / Sebadal</option>
+              <option value="sand">Sabbia fine / Basso fondale</option>
+            </select>
+          </div>
+
+          <div class="control-group" style="grid-column: 1 / -1;">
+            <label class="data-label" for="calc-coef-num">Coefficiente di Marea (20–120)</label>
+            <div class="dual-input-row">
+              <input type="range" id="calc-coef-slider" min="20" max="120" step="1" value="55" oninput="syncCalcCoefFromSlider(this.value)">
+              <input type="number" id="calc-coef-num" class="num-input" min="20" max="120" step="1" value="55" oninput="syncCalcCoefFromNumber(this.value)">
+            </div>
+          </div>
+        </div>
+
+        <p id="calc-breakdown" style="margin:0; font-size:0.84rem; color:var(--on-surface-variant);"></p>
+      </article>
+
+      <!-- 3-Day Tide & Solunar Summary Table -->
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="section-title">Tabella Maree e Finestre Solunari — 3 Giorni</h2>
+            <p class="section-sub">Orari locali (WET / UTC+0) riferiti al livello medio del mare · Retardo medio ~50 min/giorno</p>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Giorno</th>
+                <th>Pleamar (▲)</th>
+                <th>Bajamar (▼)</th>
+                <th class="td-num">Escursione</th>
+                <th class="td-num">Coef.</th>
+                <th>Solunare Magg. / Min.</th>
+              </tr>
+            </thead>
+            <tbody id="tide-table-body"></tbody>
+          </table>
+        </div>
+
+        <div class="spec-well">
+          <div class="data-label">Lettura della Marea per la Pesca (Regola dei Dodicesimi &amp; Estoa)</div>
+          <p style="margin:var(--space-xs) 0 0 0; font-size:0.85rem; color:var(--on-surface-variant);">
+            Tra bajamar e pleamar il livello varia secondo la progressione <strong>1/12 – 2/12 – 3/12 – 3/12 – 2/12 – 1/12</strong>: nelle ore centrali (3ª e 4ª ora) la corrente raggiunge il picco, attivando i predatori lungo punte e cadute. Al contrario, attorno all’<em>estoa</em> (acqua ferma su picco e valle) l’attività tende a calare. Coefficienti tra 45 e 57 (marea medio-morta di fine dicembre) garantiscono correnti gestibili anche a Punta de Teno e Punta de Rasca.
+          </p>
+        </div>
+      </article>
+    </section>
+
+    <!-- Legal Compliance & Safety Regulations (Canarias) -->
+    <section class="panel" aria-label="Normativa pesca in apnea Canarie e sicurezza">
+      <div class="panel-header">
+        <div>
+          <h2 class="section-title">Normativa Pesca Marittima Ricreativa Subacquea — Isole Canarie (Tenerife)</h2>
+          <p class="section-sub">Delimitazioni legali obbligatorie, distanze di sicurezza e avvertenze nautiche</p>
+        </div>
+      </div>
+
+      <div class="legal-grid">
+        <div class="legal-card legal-ok">
+          <h3 class="legal-title">Le 3 Zone Abilitate a Tenerife</h3>
+          <p class="legal-body">
+            La pesca in apnea è consentita esclusivamente nelle fasce autorizzate dal Decreto regionale: <strong>Zona Suroeste</strong> (da Punta de Rasca a Punta de Teno), <strong>Zona Sureste</strong> (da Punta de Abona/Güímar a Punta de Rasca) e <strong>Zona Nordeste</strong> (da Punta del Hidalgo a San Andrés/Igueste). L’intera fascia nord tra Teno e Punta del Hidalgo resta esclusa.
+          </p>
+        </div>
+
+        <div class="legal-card">
+          <h3 class="legal-title">Distanze Legali: 250 m Spiagge e 500 m Porti</h3>
+          <p class="legal-body">
+            Obbligatorio mantenere almeno <strong>250 metri</strong> da spiagge, calette frequentate e zone di balneazione segnalate, e <strong>500 metri</strong> da porti commerciali, marine turistiche (Marina Tenerife, Santa Cruz, Los Cristianos, Puerto Colón, Los Gigantes), bocche portuali e rotte di tragitti marittimi.
+          </p>
+        </div>
+
+        <div class="legal-card legal-danger">
+          <h3 class="legal-title">Dotazioni Obbligatorie, Riserve e Limiti</h3>
+          <p class="legal-body">
+            Richiesti <strong>licenza di pesca ricreativa delle Canarie (Clase 2)</strong>, certificato medico agonistico/subacqueo, assicurazione RC e <strong>boa segnasub</strong> rossa/arancio con bandiera Alfa o bianca-rossa entro 25–50 m. Vietata la pesca notturna, l’uso di bombole/torce e il prelievo in riserve integrali o specie sotto taglia minima.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer & Grounding Sources -->
+    <footer class="footer-note">
+      <div>
+        <strong>Fonti di riferimento e modello:</strong> Previsioni meteo-marine strutturate su parametri del modello <em>Open-Meteo Marine</em> (altezza/periodo onda, swell primario, SST, vento), serie armoniche di marea e coefficienti SHOM calibrati sui porti di riferimento delle Canarie (<em>Instituto Hidrográfico de la Marina — IHM</em>, <em>Puertos del Estado</em>, <em>TabladeMareas / Marina Tenerife</em>) e teoria solunare di J. A. Knight.
+      </div>
+      <div>
+        <strong>Avvertenza di sicurezza:</strong> Le altezze di marea sono espresse sul livello medio del mare (non sullo zero idrografico portuale) e le stime di visibilità sono indicative per la pianificazione ricreativa: verificare sempre le condizioni locali reali, i bollettini ufficiali <em>AEMET</em> e le disposizioni aggiornate del Governo delle Canarie. Emergenze in mare: <strong>112 / Salvamento Marítimo</strong>.
+      </div>
+    </footer>
+  </div>
+
+  <api-shim></api-shim>
+
+  <script>
+    // =========================================================================
+    // DATA MODEL — Tenerife Legal Spearfishing Zones, 3-Day Forecast (Dec 30 2026 - Jan 1 2027)
+    // =========================================================================
+
+    const FORECAST_DAYS = [
+      {
+        index: 0,
+        id: `2026-12-30`,
+        shortLabel: `Mer 30 Dic`,
+        fullDate: `Mercoledì 30 Dicembre 2026`,
+        coefLabel: `57–53`,
+        coefAvg: 55,
+        moonPhase: `Luna Calante (64%)`,
+        moonType: `Verso Quarto Calante`,
+        sunrise: `07:53`,
+        sunset: `18:19`,
+        sunriseHr: 7.88,
+        sunsetHr: 18.32,
+        // Anchored to Marina Tenerife harmonic progression (m above MSL)
+        extrema: [
+          { type: `bajamar`, time: `00:08`, hr: 0.13, height: -0.65 },
+          { type: `pleamar`, time: `05:58`, hr: 5.97, height: 0.82 },
+          { type: `bajamar`, time: `12:22`, hr: 12.37, height: -0.72 },
+          { type: `pleamar`, time: `18:35`, hr: 18.58, height: 0.54 }
+        ],
+        nextDayFirst: { type: `bajamar`, time: `00:25`, hr: 24.42, height: -0.58 },
+        prevDayLast: { type: `pleamar`, time: `17:37`, hr: -6.38, height: 0.60 },
+        solunarMajor: [
+          { start: 5.58, end: 7.58, label: `05:35–07:35` },
+          { start: 18.03, end: 20.03, label: `18:02–20:02` }
+        ],
+        solunarMinor: [
+          { start: 11.80, end: 12.80, label: `11:48–12:48` },
+          { start: 23.75, end: 24.75, label: `23:45–00:45` }
+        ],
+        regionalWeather: {
+          windDirDeg: 65, // ENE Aliseo
+          windDirName: `ENE`,
+          windBaseKt: 13,
+          swellDirDeg: 320, // NW Atlantic
+          swellDirName: `NW`,
+          swellHeightM: 1.35,
+          swellPeriodS: 13,
+          sstBase: 20.8
+        }
+      },
+      {
+        index: 1,
+        id: `2026-12-31`,
+        shortLabel: `Gio 31 Dic`,
+        fullDate: `Giovedì 31 Dicembre 2026`,
+        coefLabel: `50–48`,
+        coefAvg: 49,
+        moonPhase: `Quarto Calante (52%)`,
+        moonType: `Marea medio-morta`,
+        sunrise: `07:53`,
+        sunset: `18:20`,
+        sunriseHr: 7.88,
+        sunsetHr: 18.33,
+        extrema: [
+          { type: `bajamar`, time: `00:25`, hr: 0.42, height: -0.58 },
+          { type: `pleamar`, time: `06:54`, hr: 6.90, height: 0.74 },
+          { type: `bajamar`, time: `13:18`, hr: 13.30, height: -0.64 },
+          { type: `pleamar`, time: `19:32`, hr: 19.53, height: 0.48 }
+        ],
+        nextDayFirst: { type: `bajamar`, time: `01:28`, hr: 25.47, height: -0.50 },
+        prevDayLast: { type: `pleamar`, time: `18:35`, hr: -5.42, height: 0.54 },
+        solunarMajor: [
+          { start: 6.40, end: 8.40, label: `06:24–08:24` },
+          { start: 18.85, end: 20.85, label: `18:51–20:51` }
+        ],
+        solunarMinor: [
+          { start: 0.58, end: 1.58, label: `00:35–01:35` },
+          { start: 12.67, end: 13.67, label: `12:40–13:40` }
+        ],
+        regionalWeather: {
+          windDirDeg: 70, // ENE lighter
+          windDirName: `ENE`,
+          windBaseKt: 9,
+          swellDirDeg: 325,
+          swellDirName: `NW`,
+          swellHeightM: 1.00,
+          swellPeriodS: 11,
+          sstBase: 20.7
+        }
+      },
+      {
+        index: 2,
+        id: `2027-01-01`,
+        shortLabel: `Ven 1 Gen`,
+        fullDate: `Venerdì 1 Gennaio 2027`,
+        coefLabel: `46–45`,
+        coefAvg: 46,
+        moonPhase: `Luna Calante (40%)`,
+        moonType: `Marea morta`,
+        sunrise: `07:54`,
+        sunset: `18:21`,
+        sunriseHr: 7.90,
+        sunsetHr: 18.35,
+        extrema: [
+          { type: `bajamar`, time: `01:28`, hr: 1.47, height: -0.50 },
+          { type: `pleamar`, time: `07:52`, hr: 7.87, height: 0.68 },
+          { type: `bajamar`, time: `14:16`, hr: 14.27, height: -0.56 },
+          { type: `pleamar`, time: `20:28`, hr: 20.47, height: 0.45 }
+        ],
+        nextDayFirst: { type: `bajamar`, time: `02:24`, hr: 26.40, height: -0.46 },
+        prevDayLast: { type: `pleamar`, time: `19:32`, hr: -4.47, height: 0.48 },
+        solunarMajor: [
+          { start: 7.22, end: 9.22, label: `07:13–09:13` },
+          { start: 19.67, end: 21.67, label: `19:40–21:40` }
+        ],
+        solunarMinor: [
+          { start: 1.42, end: 2.42, label: `01:25–02:25` },
+          { start: 13.53, end: 14.53, label: `13:32–14:32` }
+        ],
+        regionalWeather: {
+          windDirDeg: 55, // NE picking up slightly in afternoon + NNW swell
+          windDirName: `NE`,
+          windBaseKt: 10,
+          swellDirDeg: 335,
+          swellDirName: `NNW`,
+          swellHeightM: 1.45,
+          swellPeriodS: 14,
+          sstBase: 20.6
+        }
+      }
+    ];
+
+    const SPOTS = [
+      // === ZONA SUROESTE (Punta de Rasca -> Punta de Teno) ===
+      {
+        id: `la-caleta`,
+        name: `La Caleta (Costa Adeje)`,
+        zone: `suroeste`,
+        zoneLabel: `Zona Suroeste`,
+        coordsText: `28.098° N, 16.758° W`,
+        portRef: `Los Cristianos (8.5 km)`,
+        mapX: 204,
+        mapY: 329,
+        access: `Accesso da riva`,
+        depth: `6 – 22 m`,
+        substrate: `Basalto & Sabbia`,
+        substrateKey: `mixed`,
+        tideOffsetMin: -12,
+        sstDelta: 0.3,
+        windShelterFactor: 0.42, // Very sheltered from ENE Aliseo
+        swellExposureFactor: 0.42, // Sheltered from N/NW swell
+        exposureKey: `sheltered`,
+        shelterLabel: `Ottimo (Sottovento NE)`,
+        legalNote: `>250 m da spiagge; evitare zona porto Colón`,
+        description: `Piattaforme basaltiche degradanti verso praterie di sebadales. Naturalmente protetta dagli alisei di nord-est e dalle mareggiate invernali da NW, offre acque tra le più limpide dell’isola.`,
+        species: [
+          { name: `Sarago`, local: `Sargo`, depth: `4–15 m`, bestTide: `Montante / Schiuma`, activityBase: 86 },
+          { name: `Pesce Pappagallo`, local: `Vieja`, depth: `3–14 m`, bestTide: `Acqua chiara / Sole`, activityBase: 90 },
+          { name: `Polpo`, local: `Pulpo`, depth: `2–12 m`, bestTide: `Montante / Bassa`, activityBase: 82 },
+          { name: `Dentice`, local: `Dentón`, depth: `14–24 m`, bestTide: `Flusso attivo + Alba`, activityBase: 76 }
+        ]
+      },
+      {
+        id: `punta-rasca`,
+        name: `Punta de Rasca (Limite Ovest / El Palmar)`,
+        zone: `suroeste`,
+        zoneLabel: `Zona Suroeste`,
+        coordsText: `28.002° N, 16.695° W`,
+        portRef: `Las Galletas (4.2 km)`,
+        mapX: 280,
+        mapY: 414,
+        access: `Scogliera lavica`,
+        depth: `8 – 26 m`,
+        substrate: `Roccia vulcanica`,
+        substrateKey: `rock`,
+        tideOffsetMin: -14,
+        sstDelta: 0.2,
+        windShelterFactor: 0.72,
+        swellExposureFactor: 0.55,
+        exposureKey: `cross`,
+        shelterLabel: `Discreto (Raffica sul capo)`,
+        legalNote: `Rispettare perimetro Riserva / 250 m bagnanti`,
+        description: `Estremo meridionale di Tenerife dove convergono le correnti dei due versanti. Fondali lavici ricchi di spaccature e cadute brusche oltre i 18 metri, con frequenti passaggi di pelagici.`,
+        species: [
+          { name: `Ricciola`, local: `Medregal`, depth: `12–28 m`, bestTide: `Cambio marea + Corrente`, activityBase: 84 },
+          { name: `Dentice`, local: `Dentón`, depth: `14–26 m`, bestTide: `Flusso attivo`, activityBase: 82 },
+          { name: `Cernia`, local: `Mero / Abade`, depth: `15–28 m`, bestTide: `Tutte le fasi`, activityBase: 78 },
+          { name: `Barracuda`, local: `Bicuda`, depth: `5–18 m`, bestTide: `Alba / Tramonto`, activityBase: 80 }
+        ]
+      },
+      {
+        id: `guia-isora`,
+        name: `Alcalá & Playa San Juan (Guía de Isora)`,
+        zone: `suroeste`,
+        zoneLabel: `Zona Suroeste`,
+        coordsText: `28.188° N, 16.826° W`,
+        portRef: `Playa San Juan (esterno 500 m)`,
+        mapX: 186,
+        mapY: 298,
+        access: `Scalette / Riva`,
+        depth: `8 – 25 m`,
+        substrate: `Basalto & Massi`,
+        substrateKey: `rock`,
+        tideOffsetMin: -10,
+        sstDelta: 0.2,
+        windShelterFactor: 0.38,
+        swellExposureFactor: 0.48,
+        exposureKey: `sheltered`,
+        shelterLabel: `Eccellente (Massimo riparo)`,
+        legalNote: `>500 m dal porto di Playa San Juan; >250 m cale`,
+        description: `Tratto riparato sotto l’ombra orografica del Teide. Colate laviche con canaloni naturali dove cacciare all’aspetto e all’agguato su fondali puliti anche con aliseo teso sul versante est.`,
+        species: [
+          { name: `Dentice`, local: `Dentón`, depth: `12–25 m`, bestTide: `Flusso montante`, activityBase: 85 },
+          { name: `Sarago`, local: `Sargo breado`, depth: `5–16 m`, bestTide: `Montante`, activityBase: 84 },
+          { name: `Pesce Pappagallo`, local: `Vieja`, depth: `4–15 m`, bestTide: `Ore centrali`, activityBase: 88 },
+          { name: `Polpo`, local: `Pulpo`, depth: `3–12 m`, bestTide: `Calante / Bassa`, activityBase: 79 }
+        ]
+      },
+      {
+        id: `los-gigantes`,
+        name: `Los Gigantes (Esterno Acantilados)`,
+        zone: `suroeste`,
+        zoneLabel: `Zona Suroeste`,
+        coordsText: `28.252° N, 16.846° W`,
+        portRef: `Puerto Los Gigantes (>500 m)`,
+        mapX: 162,
+        mapY: 263,
+        access: `Imbarcazione / Riva nord`,
+        depth: `12 – 32 m`,
+        substrate: `Parete verticale & Massi`,
+        substrateKey: `rock`,
+        tideOffsetMin: -8,
+        sstDelta: 0.1,
+        windShelterFactor: 0.46,
+        swellExposureFactor: 0.62,
+        exposureKey: `sheltered`,
+        shelterLabel: `Buono (Onda da NW in giro)`,
+        legalNote: `>500 m dal porto turistico di Los Gigantes`,
+        description: `Falesie spettacolari a picco sul blu con cadute immediate tra i 15 e i 30 metri. Ambiente tecnico adatto ad apneisti esperti per la ricerca di pelagici e grandi sparidi.`,
+        species: [
+          { name: `Ricciola`, local: `Medregal`, depth: `10–30 m`, bestTide: `Corrente viva`, activityBase: 88 },
+          { name: `Cernia`, local: `Mero`, depth: `18–32 m`, bestTide: `Flusso lento`, activityBase: 84 },
+          { name: `Palamita`, local: `Sierra / Bonito`, depth: `4–18 m`, bestTide: `Alba + Flusso`, activityBase: 80 },
+          { name: `Dentice`, local: `Dentón`, depth: `15–28 m`, bestTide: `Cambio marea`, activityBase: 82 }
+        ]
+      },
+      {
+        id: `punta-teno`,
+        name: `Punta de Teno (Settore Sud-Ovest)`,
+        zone: `suroeste`,
+        zoneLabel: `Zona Suroeste`,
+        coordsText: `28.340° N, 16.921° W`,
+        portRef: `Faro di Teno (limite zona)`,
+        mapX: 122,
+        mapY: 210,
+        access: `Riva (verificare accesso stradale)`,
+        depth: `10 – 30 m`,
+        substrate: `Roccia vulcanica & Secche`,
+        substrateKey: `rock`,
+        tideOffsetMin: -6,
+        sstDelta: -0.2,
+        windShelterFactor: 0.78,
+        swellExposureFactor: 0.85,
+        exposureKey: `exposed`,
+        shelterLabel: `Esposto a NW (Correnti forti)`,
+        legalNote: `Limite estremo Zona Suroeste; non superare il faro verso Nord`,
+        description: `Capo oceanico di confine tra costa ovest e nord. Le correnti di marea si accelerano attorno alla punta concentrando mangianza e grandi predatori; richiede mare ordinato.`,
+        species: [
+          { name: `Ricciola`, local: `Medregal`, depth: `12–28 m`, bestTide: `Picco flusso`, activityBase: 91 },
+          { name: `Cernia`, local: `Mero / Abade`, depth: `16–30 m`, bestTide: `Estoa / Inizio flusso`, activityBase: 87 },
+          { name: `Dentice`, local: `Dentón`, depth: `12–25 m`, bestTide: `Cambio marea`, activityBase: 86 },
+          { name: `Sarago`, local: `Sargo`, depth: `6–18 m`, bestTide: `Montante`, activityBase: 80 }
+        ]
+      },
+
+      // === ZONA SURESTE (Punta de Abona / Güímar -> Punta de Rasca) ===
+      {
+        id: `guimar`,
+        name: `Puertito de Güímar (Costa Sud-Est)`,
+        zone: `sureste`,
+        zoneLabel: `Zona Sureste`,
+        coordsText: `28.288° N, 16.364° W`,
+        portRef: `Marina Güímar (>500 m)`,
+        mapX: 465,
+        mapY: 256,
+        access: `Riva rocciosa sud`,
+        depth: `5 – 18 m`,
+        substrate: `Misto Roccia & Sabbia`,
+        substrateKey: `mixed`,
+        tideOffsetMin: 2,
+        sstDelta: 0.0,
+        windShelterFactor: 0.82,
+        swellExposureFactor: 0.56,
+        exposureKey: `cross`,
+        shelterLabel: `Esposto a brezza NE`,
+        legalNote: `>500 m dal Puertito e >250 m da Playa del Cabezo`,
+        description: `Limite settentrionale della Zona Sureste. Alternanza di lingue laviche e fondi sabbiosi con praterie intermedie; ottimo al mattino presto prima che rinforzi il vento termico.`,
+        species: [
+          { name: `Pesce Pappagallo`, local: `Vieja`, depth: `4–14 m`, bestTide: `Montante`, activityBase: 85 },
+          { name: `Sarago`, local: `Sargo`, depth: `4–15 m`, bestTide: `Schiuma leggera`, activityBase: 82 },
+          { name: `Polpo`, local: `Pulpo`, depth: `3–12 m`, bestTide: `Bassa / Montante`, activityBase: 84 },
+          { name: `Corvina`, local: `Verrugato`, depth: `6–16 m`, bestTide: `Crepuscolo / Alba`, activityBase: 74 }
+        ]
+      },
+      {
+        id: `abades`,
+        name: `Abades & Punta de la Ternera`,
+        zone: `sureste`,
+        zoneLabel: `Zona Sureste`,
+        coordsText: `28.141° N, 16.439° W`,
+        portRef: `Punta de Abona (2 km)`,
+        mapX: 425,
+        mapY: 334,
+        access: `Accesso da riva`,
+        depth: `6 – 20 m`,
+        substrate: `Basalto & Fondale misto`,
+        substrateKey: `mixed`,
+        tideOffsetMin: -3,
+        sstDelta: 0.0,
+        windShelterFactor: 0.78,
+        swellExposureFactor: 0.50,
+        exposureKey: `cross`,
+        shelterLabel: `Semi-riparato da onda NW`,
+        legalNote: `>250 m dalla baia balneare di Abades`,
+        description: `Settore molto apprezzato quando il moto ondoso da nord-ovest chiude il nord, purché l’aliseo non superi i 12 nodi. Punte esterne con buona visibilità sulla fascia dei 10–18 metri.`,
+        species: [
+          { name: `Sarago`, local: `Sargo`, depth: `5–16 m`, bestTide: `Montante`, activityBase: 84 },
+          { name: `Dentice`, local: `Dentón`, depth: `12–22 m`, bestTide: `Flusso attivo`, activityBase: 78 },
+          { name: `Pesce Pappagallo`, local: `Vieja`, depth: `3–14 m`, bestTide: `Tutte`, activityBase: 87 },
+          { name: `Barracuda`, local: `Bicuda`, depth: `6–16 m`, bestTide: `Alba / Tramonto`, activityBase: 77 }
+        ]
+      },
+      {
+        id: `punta-abona`,
+        name: `Punta de Abona (Faro di Arico)`,
+        zone: `sureste`,
+        zoneLabel: `Zona Sureste`,
+        coordsText: `28.148° N, 16.430° W`,
+        portRef: `Porís de Abona (1.8 km)`,
+        mapX: 438,
+        mapY: 312,
+        access: `Scogliera del faro`,
+        depth: `8 – 25 m`,
+        substrate: `Roccia lavica & Cadute`,
+        substrateKey: `rock`,
+        tideOffsetMin: -2,
+        sstDelta: -0.1,
+        windShelterFactor: 0.96,
+        swellExposureFactor: 0.64,
+        exposureKey: `exposed`,
+        shelterLabel: `Esposto ad Aliseo NE`,
+        legalNote: `>250 m dalla spiaggetta del faro e >500 m molo Porís`,
+        description: `Promontorio pronunciato sul versante orientale: quando il vento da NE scende sotto i 10 nodi offre incontri importanti con ricciole, dentici e cernie lungo la scarpata del faro.`,
+        species: [
+          { name: `Ricciola`, local: `Medregal`, depth: `12–25 m`, bestTide: `Flusso + Alba`, activityBase: 86 },
+          { name: `Dentice`, local: `Dentón`, depth: `12–24 m`, bestTide: `Cambio marea`, activityBase: 83 },
+          { name: `Cernia`, local: `Mero / Abade`, depth: `14–26 m`, bestTide: `Flusso moderato`, activityBase: 81 },
+          { name: `Sarago`, local: `Sargo`, depth: `6–16 m`, bestTide: `Montante`, activityBase: 82 }
+        ]
+      },
+      {
+        id: `montana-roja`,
+        name: `Montaña Roja / La Tejita (Settore Esterno)`,
+        zone: `sureste`,
+        zoneLabel: `Zona Sureste`,
+        coordsText: `28.027° N, 16.549° W`,
+        portRef: `El Médano (>500 m)`,
+        mapX: 356,
+        mapY: 396,
+        access: `Scogliera vulcanica`,
+        depth: `5 – 18 m`,
+        substrate: `Sabbia & Basalto`,
+        substrateKey: `sand`,
+        tideOffsetMin: -8,
+        sstDelta: 0.1,
+        windShelterFactor: 1.05, // Very windy area
+        swellExposureFactor: 0.68,
+        exposureKey: `exposed`,
+        shelterLabel: `Ventoso (Canale Aliseo)`,
+        legalNote: `>250 m dalle spiagge di El Médano / La Tejita; attenzione kite/surf`,
+        description: `Area vulcanica molto esposta al vento di nord-est; da preferire esclusivamente nelle rare finestre di bonaccia mattutina, dove la risospensione sabbiosa cala rapidamente.`,
+        species: [
+          { name: `Sarago`, local: `Sargo`, depth: `4–14 m`, bestTide: `Montante`, activityBase: 79 },
+          { name: `Polpo`, local: `Pulpo`, depth: `3–11 m`, bestTide: `Bajamar`, activityBase: 81 },
+          { name: `Pesce Pappagallo`, local: `Vieja`, depth: `3–12 m`, bestTide: `Ore calme`, activityBase: 80 },
+          { name: `Palamita`, local: `Sierra`, depth: `6–16 m`, bestTide: `Alba`, activityBase: 72 }
+        ]
+      },
+
+      // === ZONA NORDESTE (Punta del Hidalgo -> San Andrés / Igueste) ===
+      {
+        id: `punta-hidalgo`,
+        name: `Punta del Hidalgo (Piscine & Bajo)`,
+        zone: `nordeste`,
+        zoneLabel: `Zona Nordeste`,
+        coordsText: `28.574° N, 16.330° W`,
+        portRef: `Bajamar (2 km)`,
+        mapX: 516,
+        mapY: 68,
+        access: `Riva lavica`,
+        depth: `6 – 24 m`,
+        substrate: `Piattaforma lavica`,
+        substrateKey: `rock`,
+        tideOffsetMin: 6,
+        sstDelta: -0.4,
+        windShelterFactor: 1.02,
+        swellExposureFactor: 1.15, // Direct Atlantic N/NW swell
+        exposureKey: `exposed`,
+        shelterLabel: `Esposto (Swell Atlantico pieno)`,
+        legalNote: `Limite Nord-Ovest della Zona Nordeste; >250 m da piscine naturali`,
+        description: `Costa atlantica pura battuta dall’onda lunga oceanica. Praticabile in sicurezza solo con swell inferiore a 1.1–1.2 m; in quelle finestre regala grandi saraghi e cernie in poca acqua.`,
+        species: [
+          { name: `Sarago`, local: `Sargo`, depth: `4–16 m`, bestTide: `Montante con risacca dolce`, activityBase: 91 },
+          { name: `Cernia`, local: `Mero / Abade`, depth: `12–24 m`, bestTide: `Flusso moderato`, activityBase: 85 },
+          { name: `Dentice`, local: `Dentón`, depth: `12–24 m`, bestTide: `Alba + Flusso`, activityBase: 83 },
+          { name: `Pesce Pappagallo`, local: `Vieja`, depth: `4–14 m`, bestTide: `Acqua limpida`, activityBase: 82 }
+        ]
+      },
+      {
+        id: `bajamar-anaga`,
+        name: `Roques de Anaga / Benijo (Nord-Est)`,
+        zone: `nordeste`,
+        zoneLabel: `Zona Nordeste`,
+        coordsText: `28.576° N, 16.192° W`,
+        portRef: `Igueste / Santa Cruz`,
+        mapX: 582,
+        mapY: 69,
+        access: `Imbarcazione / Sentieri`,
+        depth: `10 – 28 m`,
+        substrate: `Roccia & Grotte`,
+        substrateKey: `rock`,
+        tideOffsetMin: 5,
+        sstDelta: -0.4,
+        windShelterFactor: 0.96,
+        swellExposureFactor: 1.10,
+        exposureKey: `exposed`,
+        shelterLabel: `Esposto (Onda N/NE)`,
+        legalNote: `>250 m dalle spiagge di Almáciga e Benijo`,
+        description: `Settore selvaggio e spettacolare sotto il massiccio di Anaga. Guglie sommerse, archi e grotte vulcaniche frequentate da predatori di mole quando il mare atlantico concede tregua.`,
+        species: [
+          { name: `Ricciola`, local: `Medregal`, depth: `12–28 m`, bestTide: `Corrente viva`, activityBase: 88 },
+          { name: `Cernia`, local: `Mero`, depth: `14–28 m`, bestTide: `Estoa / Inizio flusso`, activityBase: 89 },
+          { name: `Sarago`, local: `Sargo breado`, depth: `6–18 m`, bestTide: `Montante`, activityBase: 87 },
+          { name: `Dentice`, local: `Dentón`, depth: `12–26 m`, bestTide: `Cambio marea`, activityBase: 85 }
+        ]
+      },
+      {
+        id: `igueste-san-andres`,
+        name: `Igueste de San Andrés`,
+        zone: `nordeste`,
+        zoneLabel: `Zona Nordeste`,
+        coordsText: `28.526° N, 16.148° W`,
+        portRef: `Marina Tenerife (8 km)`,
+        mapX: 626,
+        mapY: 96,
+        access: `Riva (Playa de Igueste sud)`,
+        depth: `8 – 26 m`,
+        substrate: `Massi & Pareti`,
+        substrateKey: `rock`,
+        tideOffsetMin: 3,
+        sstDelta: -0.3,
+        windShelterFactor: 0.85,
+        swellExposureFactor: 0.88,
+        exposureKey: `cross`,
+        shelterLabel: `Parzialmente riparato da NW`,
+        legalNote: `>250 m da Playa de Igueste; attenzione limite Anaga`,
+        description: `Versante orientale di Anaga riparato dalle mareggiate puramente occidentali ma esposto al vento di NE. Fondale profondo a breve distanza dalla costa con acqua oceanica ossigenata.`,
+        species: [
+          { name: `Dentice`, local: `Dentón`, depth: `12–25 m`, bestTide: `Alba + Flusso`, activityBase: 86 },
+          { name: `Ricciola`, local: `Medregal`, depth: `10–26 m`, bestTide: `Corrente montante`, activityBase: 84 },
+          { name: `Pesce Pappagallo`, local: `Vieja`, depth: `4–15 m`, bestTide: `Sole alto`, activityBase: 85 },
+          { name: `Polpo`, local: `Pulpo`, depth: `3–14 m`, bestTide: `Bassa`, activityBase: 80 }
+        ]
+      },
+      {
+        id: `san-andres`,
+        name: `San Andrés (Settore Esterno Oltre 500 m)`,
+        zone: `nordeste`,
+        zoneLabel: `Zona Nordeste`,
+        coordsText: `28.508° N, 16.182° W`,
+        portRef: `Marina Tenerife / S. Cruz (>500 m)`,
+        mapX: 590,
+        mapY: 122,
+        access: `Costa nord-est di Las Teresitas`,
+        depth: `6 – 20 m`,
+        substrate: `Roccia & Detrito`,
+        substrateKey: `mixed`,
+        tideOffsetMin: 0,
+        sstDelta: -0.2,
+        windShelterFactor: 0.76,
+        swellExposureFactor: 0.74,
+        exposureKey: `cross`,
+        shelterLabel: `Discreto riparo da NW`,
+        legalNote: `RIGOROSO: >250 m da Las Teresitas e >500 m da Diga/Porto S. Cruz`,
+        description: `Limite meridionale della Zona Nordeste subito a nord di Las Teresitas. Acqua più protetta rispetto a Punta del Hidalgo, ma richiede massima attenzione ai confini portuali di Santa Cruz.`,
+        species: [
+          { name: `Sarago`, local: `Sargo`, depth: `5–16 m`, bestTide: `Montante`, activityBase: 82 },
+          { name: `Pesce Pappagallo`, local: `Vieja`, depth: `4–14 m`, bestTide: `Ore centrali`, activityBase: 84 },
+          { name: `Barracuda`, local: `Bicuda`, depth: `6–18 m`, bestTide: `Alba / Tramonto`, activityBase: 79 },
+          { name: `Polpo`, local: `Pulpo`, depth: `3–12 m`, bestTide: `Bajamar`, activityBase: 81 }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // APP STATE & PERSISTENCE
+    // =========================================================================
+    let appState = {
+      spotId: `la-caleta`,
+      dayIdx: 0,
+      hour: 9,
+      zoneFilter: `all`,
+      favorites: [],
+      calc: {
+        wave: 0.5,
+        period: 13,
+        exposure: `sheltered`,
+        substrate: `mixed`,
+        coef: 55
+      }
+    };
+
+    let tideChartInstance = null;
+
+    // =========================================================================
+    // MARINE & TIDAL PHYSICS ENGINE
+    // =========================================================================
+
+    function getSpotById(id) {
+      return SPOTS.find(s => s.id === id) || SPOTS[0];
+    }
+
+    function formatHour(hFloat) {
+      const totalMin = Math.round(hFloat * 60);
+      const hh = ((Math.floor(totalMin / 60) % 24) + 24) % 24;
+      const mm = ((totalMin % 60) + 60) % 60;
+      return `${String(hh).padStart(2, `0`)}:${String(mm).padStart(2, `0`)}`;
+    }
+
+    function computeTideAtHour(dayObj, spot, hr) {
+      const shiftH = (spot.tideOffsetMin || 0) / 60;
+      const points = [
+        dayObj.prevDayLast,
+        ...dayObj.extrema,
+        dayObj.nextDayFirst
+      ].map(p => ({ ...p, hrLocal: p.hr + shiftH }));
+
+      // Find bracketing extrema
+      let p1 = points[0];
+      let p2 = points[1];
+      for (let i = 0; i < points.length - 1; i++) {
+        if (hr >= points[i].hrLocal && hr <= points[i + 1].hrLocal) {
+          p1 = points[i];
+          p2 = points[i + 1];
+          break;
+        }
+      }
+
+      const span = Math.max(0.1, p2.hrLocal - p1.hrLocal);
+      const frac = Math.min(1, Math.max(0, (hr - p1.hrLocal) / span));
+      // Smooth harmonic cosine interpolation (Rule of Twelfths equivalence)
+      const cosFactor = (1 - Math.cos(Math.PI * frac)) / 2;
+      const height = p1.height + (p2.height - p1.height) * cosFactor;
+
+      // Flow velocity proxy: sin(pi * frac) peaks at 1.0 in hours 3-4, 0 at estoa
+      const flowIntensity = Math.sin(Math.PI * frac);
+      const isRising = p2.height > p1.height;
+
+      let stateLabel = isRising ? `Crescente ↑` : `Calante ↓`;
+      let isEstoa = false;
+      if (flowIntensity < 0.22) {
+        stateLabel = `Estoa ↔`;
+        isEstoa = true;
+      }
+
+      // Next extremum
+      let nextExt = points.find(p => p.hrLocal > hr) || points[points.length - 1];
+      const nextHeight = nextExt.height;
+      const nextTypeLabel = nextExt.type === `pleamar` ? `Pleamar` : `Bajamar`;
+
+      return {
+        height,
+        flowIntensity,
+        isRising,
+        isEstoa,
+        stateLabel,
+        nextExtLabel: `${nextTypeLabel} ${formatHour(nextExt.hrLocal)} (${nextHeight >= 0 ? `+` : ``}${nextHeight.toFixed(2)} m)`
+      };
+    }
+
+    function computeWeatherAtHour(dayObj, spot, hr) {
+      const w = dayObj.regionalWeather;
+      // Thermal afternoon sea-breeze bump (+15% around 13:00-16:00)
+      const thermalFactor = 1 + 0.16 * Math.exp(-Math.pow((hr - 14.5) / 3.2, 2));
+      // Day 2 afternoon NNW swell pickup
+      const swellTrend = dayObj.index === 2 ? (0.82 + 0.34 * (hr / 24)) : (1 + 0.05 * Math.sin(hr / 4));
+
+      const localWindKt = Math.max(2, Math.round(w.windBaseKt * spot.windShelterFactor * thermalFactor));
+      const localWindKmh = Math.round(localWindKt * 1.852);
+      const localWaveM = Math.max(0.2, +(w.swellHeightM * spot.swellExposureFactor * swellTrend).toFixed(2));
+      const periodS = w.swellPeriodS;
+      const sst = +(w.sstBase + (spot.sstDelta || 0) + 0.15 * Math.sin((hr - 9) / 4)).toFixed(1);
+
+      return {
+        windKt: localWindKt,
+        windKmh: localWindKmh,
+        windDirName: w.windDirName,
+        windDirDeg: w.windDirDeg,
+        waveM: localWaveM,
+        periodS,
+        swellDirName: w.swellDirName,
+        swellDirDeg: w.swellDirDeg,
+        sst
+      };
+    }
+
+    function getSolunarStatusAtHour(dayObj, hr) {
+      for (const m of dayObj.solunarMajor) {
+        if (hr >= m.start && hr <= m.end) {
+          return { active: true, kind: `major`, label: `Solunare Maggiore Attivo`, score: 96, window: m.label };
+        }
+      }
+      for (const m of dayObj.solunarMinor) {
+        if (hr >= m.start && hr <= m.end) {
+          return { active: true, kind: `minor`, label: `Solunare Minore Attivo`, score: 82, window: m.label };
+        }
+      }
+      // Proximity bonus within 1 hour
+      const allWindows = [
+        ...dayObj.solunarMajor.map(x => ({ ...x, k: `Maggiore` })),
+        ...dayObj.solunarMinor.map(x => ({ ...x, k: `Minore` }))
+      ];
+      let minDist = 99;
+      for (const w of allWindows) {
+        const d = Math.min(Math.abs(hr - w.start), Math.abs(hr - w.end));
+        if (d < minDist) minDist = d;
+      }
+      const proximityScore = Math.max(45, Math.round(72 - minDist * 6));
+      return {
+        active: false,
+        kind: `none`,
+        label: dayObj.moonPhase,
+        score: proximityScore,
+        window: `Magg. ${dayObj.solunarMajor[0].label}`
+      };
+    }
+
+    function calculateVisibilityMeters(waveM, periodS, exposureKey, substrateKey, coef) {
+      // Base oceanic Canary visibility ~ 25 m
+      let vis = 25.0;
+      // Wave breaking / orbital energy penalty: H^1.45 * (14 / T)^0.35
+      const waveEnergyPenalty = Math.pow(waveM, 1.4) * 6.8 * Math.pow(13 / Math.max(4, periodS), 0.3);
+      vis -= waveEnergyPenalty;
+
+      // Wind coastal exposure penalty
+      if (exposureKey === `cross`) vis -= 1.8;
+      if (exposureKey === `exposed`) vis -= 4.2;
+
+      // Substrate resuspension
+      const substrateFactor = substrateKey === `rock` ? 1.0 : substrateKey === `mixed` ? 0.87 : 0.72;
+      vis *= substrateFactor;
+
+      // High tide coefficient (>70) increases coastal stirring slightly
+      const coefPenalty = Math.max(0, (coef - 45) * 0.045);
+      vis -= coefPenalty;
+
+      return Math.max(2.0, Math.min(28.0, +vis.toFixed(1)));
+    }
+
+    function computeSpearfishingScore(dayObj, spot, hr) {
+      const tide = computeTideAtHour(dayObj, spot, hr);
+      const wx = computeWeatherAtHour(dayObj, spot, hr);
+      const sol = getSolunarStatusAtHour(dayObj, hr);
+      const visM = calculateVisibilityMeters(wx.waveM, wx.periodS, spot.exposureKey, spot.substrateKey, dayObj.coefAvg);
+
+      // 1. Wave & Wind Safety / Comfort (0-100)
+      let waveScore = 100 - Math.max(0, (wx.waveM - 0.35) * 48) - Math.max(0, (wx.windKt - 7) * 2.5);
+      waveScore = Math.max(10, Math.min(100, Math.round(waveScore)));
+
+      // 2. Visibility Score (0-100)
+      let visScore = Math.round(Math.min(100, Math.max(10, (visM / 20) * 100)));
+
+      // 3. Tide Flow Score (peaks in active flow 0.45-0.95; lower in estoa)
+      let tideScore = Math.round(48 + tide.flowIntensity * 48 + (tide.isRising ? 4 : 0));
+      tideScore = Math.max(30, Math.min(100, tideScore));
+
+      // 4. Solunar + Dawn/Dusk light bonus
+      const isDaylight = hr >= dayObj.sunriseHr && hr <= dayObj.sunsetHr;
+      const dawnBonus = (Math.abs(hr - dayObj.sunriseHr) < 1.8 || Math.abs(hr - dayObj.sunsetHr) < 1.6) ? 10 : 0;
+      const solScore = Math.min(100, sol.score + dawnBonus);
+
+      // Weighted Overall Score
+      let total = Math.round(waveScore * 0.38 + visScore * 0.28 + tideScore * 0.20 + solScore * 0.14);
+      // Night diving is illegal in Canarias! Cap score & flag if outside daylight
+      if (!isDaylight) {
+        total = Math.min(total, 20);
+      }
+
+      return {
+        total,
+        isDaylight,
+        waveScore,
+        visScore,
+        tideScore,
+        solScore,
+        visM,
+        tide,
+        wx,
+        sol
+      };
+    }
+
+    // =========================================================================
+    // UI RENDERING
+    // =========================================================================
+
+    function populateSpotSelector() {
+      const sel = document.getElementById(`spot-select`);
+      if (!sel) return;
+      const groups = [
+        { key: `suroeste`, label: `Zona Suroeste (Punta de Rasca → Punta de Teno)` },
+        { key: `sureste`, label: `Zona Sureste (Punta de Abona/Güímar → Punta de Rasca)` },
+        { key: `nordeste`, label: `Zona Nordeste (Punta del Hidalgo → San Andrés/Igueste)` }
+      ];
+      sel.innerHTML = groups.map(g => {
+        const opts = SPOTS.filter(s => s.zone === g.key).map(s =>
+          `<option value="${s.id}" ${s.id === appState.spotId ? `selected` : ``}>${s.name}</option>`
+        ).join(``);
+        return `<optgroup label="${g.label}">${opts}</optgroup>`;
+      }).join(``);
+    }
+
+    function renderMapSpots() {
+      const spotLayer = document.getElementById(`map-spots-layer`);
+      const vecLayer = document.getElementById(`map-vectors`);
+      if (!spotLayer || !vecLayer) return;
+
+      const dayObj = FORECAST_DAYS[appState.dayIdx];
+      const rw = dayObj.regionalWeather;
+
+      // Render Wind & Swell Vectors
+      vecLayer.innerHTML = `
+        <g transform="translate(620, 260)" opacity="0.9">
+          <line x1="28" y1="-12" x2="-28" y2="12" stroke="var(--data-3)" stroke-width="2.5" marker-end="url(#arrow-wind)"/>
+          <text x="0" y="30" text-anchor="middle" fill="var(--data-3)" font-family="var(--font-label)" font-size="10.5">VENTO ${rw.windDirName} ${rw.windBaseKt} kt</text>
+        </g>
+        <g transform="translate(135, 90)" opacity="0.9">
+          <line x1="-22" y1="-22" x2="22" y2="22" stroke="var(--data-1)" stroke-width="2.5" marker-end="url(#arrow-swell)"/>
+          <text x="0" y="40" text-anchor="middle" fill="var(--data-1)" font-family="var(--font-label)" font-size="10.5">SWELL ${rw.swellDirName} ${rw.swellHeightM.toFixed(1)} m · ${rw.swellPeriodS} s</text>
+        </g>
+      `;
+
+      // Highlight active zone arc opacity
+      [`suroeste`, `sureste`, `nordeste`].forEach(z => {
+        const arc = document.getElementById(`arc-${z}`);
+        if (arc) {
+          const visible = appState.zoneFilter === `all` || appState.zoneFilter === z;
+          arc.setAttribute(`opacity`, visible ? `0.92` : `0.2`);
+        }
+      });
+
+      const filtered = SPOTS.filter(s => appState.zoneFilter === `all` || s.zone === appState.zoneFilter);
+
+      spotLayer.innerHTML = filtered.map(s => {
+        const isSelected = s.id === appState.spotId;
+        const zoneColor = s.zone === `suroeste` ? `var(--data-1)` : s.zone === `sureste` ? `var(--data-2)` : `var(--data-3)`;
+        const labelX = s.zone === `suroeste` ? s.mapX - 12 : s.mapX + 12;
+        const anchor = s.zone === `suroeste` ? `end` : `start`;
+        const shortName = s.name.split(` (`)[0];
+
+        return `
+          <g class="spot-marker" role="button" tabindex="0" aria-label="Seleziona ${s.name}"
+             onclick="onSpotChange('${s.id}')"
+             onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();onSpotChange('${s.id}');}">
+            ${isSelected ? `<circle cx="${s.mapX}" cy="${s.mapY}" r="14" fill="${zoneColor}" opacity="0.24"/>` : ``}
+            <circle class="spot-dot" cx="${s.mapX}" cy="${s.mapY}" r="${isSelected ? 7.5 : 5.5}"
+                    fill="${isSelected ? `var(--on-surface)` : zoneColor}"
+                    stroke="var(--background)" stroke-width="2"/>
+            ${isSelected ? `
+              <text x="${labelX}" y="${s.mapY + 4}" text-anchor="${anchor}"
+                    fill="var(--on-surface)" font-family="var(--font-label)" font-size="11" font-weight="600"
+                    paint-order="stroke" stroke="var(--background)" stroke-width="4" stroke-linejoin="round">${shortName}</text>
+            ` : ``}
+          </g>
+        `;
+      }).join(``);
+    }
+
+    function renderKPIs(evalData, dayObj, spot) {
+      const setText = (id, txt) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = txt;
+      };
+
+      setText(`spot-zone-tag`, spot.zone.toUpperCase());
+      setText(`hour-readout`, `${String(appState.hour).padStart(2, `0`)}:00`);
+      setText(`kpi-score`, evalData.total);
+
+      const badge = document.getElementById(`score-verdict-badge`);
+      if (badge) {
+        badge.className = `status-chip`;
+        if (!evalData.isDaylight) {
+          badge.textContent = `NOTTE (VIETATO)`;
+          badge.classList.add(`chip-danger`);
+        } else if (evalData.total >= 78) {
+          badge.textContent = `OTTIMALE`;
+          badge.classList.add(`chip-positive`);
+        } else if (evalData.total >= 60) {
+          badge.textContent = `BUONO`;
+          badge.classList.add(`chip-cyan`);
+        } else if (evalData.total >= 42) {
+          badge.textContent = `DISCRETO`;
+          badge.classList.add(`chip-warning`);
+        } else {
+          badge.textContent = `SCONSIGLIATO`;
+          badge.classList.add(`chip-danger`);
+        }
+      }
+
+      setText(`kpi-daylight-tag`, evalData.isDaylight ? `Luce Diurna (${dayObj.sunrise}–${dayObj.sunset})` : `Buio (Pesca vietata)`);
+
+      const setBar = (subId, barId, val) => {
+        setText(subId, `${val}%`);
+        const b = document.getElementById(barId);
+        if (b) b.style.width = `${val}%`;
+      };
+      setBar(`sub-wave`, `bar-wave`, evalData.waveScore);
+      setBar(`sub-vis`, `bar-vis`, evalData.visScore);
+      setBar(`sub-tide`, `bar-tide`, evalData.tideScore);
+      setBar(`sub-solunar`, `bar-solunar`, evalData.solScore);
+
+      // Mare & SST
+      setText(`kpi-wave`, `${evalData.wx.waveM.toFixed(1)} m · ${evalData.wx.periodS} s`);
+      setText(`kpi-swell-dir`, `${evalData.wx.swellDirName} ${evalData.wx.swellDirDeg}°`);
+      setText(`kpi-sst`, `${evalData.wx.sst.toFixed(1)} °C`);
+
+      // Vento
+      setText(`kpi-wind`, `${evalData.wx.windKt} kt ${evalData.wx.windDirName}`);
+      setText(`kpi-wind-kmh`, `${evalData.wx.windKmh} km/h`);
+      const shBadge = document.getElementById(`kpi-shelter-badge`);
+      if (shBadge) {
+        shBadge.className = `status-chip`;
+        if (spot.exposureKey === `sheltered` && evalData.wx.windKt <= 12) {
+          shBadge.textContent = `Costa Riparata`;
+          shBadge.classList.add(`chip-positive`);
+        } else if (evalData.wx.windKt <= 13) {
+          shBadge.textContent = `Brezza Gestibile`;
+          shBadge.classList.add(`chip-cyan`);
+        } else {
+          shBadge.textContent = `Costa Esposta`;
+          shBadge.classList.add(`chip-warning`);
+        }
+      }
+
+      // Marea & Coef
+      const hStr = `${evalData.tide.height >= 0 ? `+` : ``}${evalData.tide.height.toFixed(2)} m`;
+      setText(`kpi-tide`, hStr);
+      const tChip = document.getElementById(`kpi-tide-dir`);
+      if (tChip) {
+        tChip.textContent = evalData.tide.stateLabel;
+        tChip.className = `status-chip ${evalData.tide.isEstoa ? `chip-warning` : `chip-cyan`}`;
+      }
+      setText(`kpi-coef`, dayObj.coefLabel);
+      setText(`kpi-next-tide`, `Prossima ${evalData.tide.nextExtLabel}`);
+
+      // Visibilità & Solunare
+      setText(`kpi-vis`, `${evalData.visM.toFixed(1)} m`);
+      const solBadge = document.getElementById(`kpi-solunar-badge`);
+      if (solBadge) {
+        solBadge.textContent = evalData.sol.label;
+        solBadge.className = `status-chip ${evalData.sol.active ? `chip-positive` : `chip-warning`}`;
+      }
+      setText(`kpi-solunar-next`, `Magg. ${dayObj.solunarMajor[0].label} · Min ${dayObj.solunarMinor[0].label}`);
+    }
+
+    function renderSpotDetails(evalData, spot) {
+      const setText = (id, txt) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = txt;
+      };
+      setText(`spot-title`, spot.name);
+      setText(`spot-coords`, `${spot.coordsText} · Porto ref.: ${spot.portRef}`);
+      setText(`spot-difficulty-chip`, spot.access);
+      setText(`spot-description`, spot.description);
+      setText(`spot-depth`, spot.depth);
+      setText(`spot-substrate`, spot.substrate);
+      setText(`spot-shelter`, spot.shelterLabel);
+      setText(`spot-legal-note`, spot.legalNote);
+
+      setText(`species-tide-hint`, evalData.tide.isEstoa ? `Estoa (acqua ferma)` : evalData.tide.isRising ? `Marea montante attiva` : `Marea calante attiva`);
+
+      const grid = document.getElementById(`species-grid`);
+      if (grid) {
+        grid.innerHTML = spot.species.map(sp => {
+          const tideBoost = evalData.tide.isEstoa ? -10 : 5;
+          const solBoost = evalData.sol.active ? 8 : 0;
+          const activity = Math.min(98, Math.max(40, Math.round(sp.activityBase + tideBoost + solBoost - (evalData.wx.waveM > 1.4 ? 12 : 0))));
+          const chipClass = activity >= 82 ? `chip-positive` : activity >= 68 ? `chip-cyan` : `chip-warning`;
+          return `
+            <div class="species-card">
+              <div class="species-name">
+                <span>${sp.name}</span>
+                <span class="status-chip ${chipClass}" style="font-size:0.7rem;">${activity}%</span>
+              </div>
+              <div class="species-local">Locale: ${sp.local} · ${sp.depth}</div>
+              <div class="species-meta">Fase top: ${sp.bestTide}</div>
+            </div>
+          `;
+        }).join(``);
+      }
+    }
+
+    function renderBestWindows(spot) {
+      const candidates = [];
+      for (const d of FORECAST_DAYS) {
+        for (let h = 8; h <= 17; h++) {
+          const res = computeSpearfishingScore(d, spot, h);
+          candidates.push({
+            dayIdx: d.index,
+            dayLabel: d.shortLabel,
+            hour: h,
+            score: res.total,
+            visM: res.visM,
+            waveM: res.wx.waveM,
+            windKt: res.wx.windKt,
+            tideState: res.tide.stateLabel,
+            solActive: res.sol.active,
+            solLabel: res.sol.label
+          });
+        }
+      }
+
+      // Pick top 3 non-overlapping 2-hour windows
+      candidates.sort((a, b) => b.score - a.score);
+      const picked = [];
+      for (const c of candidates) {
+        const conflict = picked.some(p => p.dayIdx === c.dayIdx && Math.abs(p.hour - c.hour) < 3);
+        if (!conflict) picked.push(c);
+        if (picked.length === 3) break;
+      }
+
+      const list = document.getElementById(`best-windows-list`);
+      if (!list) return;
+
+      list.innerHTML = picked.map((w, idx) => {
+        const endH = Math.min(18, w.hour + 2);
+        const reasons = [
+          w.tideState,
+          `Onda ${w.waveM.toFixed(1)} m`,
+          `Vento ${w.windKt} kt`,
+          `Vis. ~${w.visM.toFixed(0)} m`,
+          w.solActive ? w.solLabel : `Buon flusso`
+        ].join(` · `);
+
+        return `
+          <div class="window-card ${idx === 0 ? `top-pick` : ``}">
+            <div>
+              <div class="data-label" style="margin-bottom:var(--space-xs);">
+                <span>${idx === 0 ? `Migliore Opportunità` : `Alternativa #${idx + 1}`} · ${w.dayLabel}</span>
+                <span class="status-chip ${w.score >= 78 ? `chip-positive` : `chip-cyan`}">Score ${w.score}/100</span>
+              </div>
+              <div class="window-time">${String(w.hour).padStart(2, `0`)}:00 – ${String(endH).padStart(2, `0`)}:00</div>
+              <div class="window-reasons">${reasons}</div>
+            </div>
+            <button type="button" class="btn" onclick="jumpToWindow(${w.dayIdx}, ${w.hour})">
+              <span>Ispeziona</span>
+            </button>
+          </div>
+        `;
+      }).join(``);
+    }
+
+    function renderTideTable() {
+      const tbody = document.getElementById(`tide-table-body`);
+      if (!tbody) return;
+      const spot = getSpotById(appState.spotId);
+      const shiftH = (spot.tideOffsetMin || 0) / 60;
+
+      tbody.innerHTML = FORECAST_DAYS.map(d => {
+        const adjusted = d.extrema.map(e => ({
+          ...e,
+          timeStr: formatHour(e.hr + shiftH)
+        }));
+        const highs = adjusted.filter(e => e.type === `pleamar`).map(e => `▲ ${e.timeStr} (${e.height >= 0 ? `+` : ``}${e.height.toFixed(2)}m)`).join(`<br>`);
+        const lows = adjusted.filter(e => e.type === `bajamar`).map(e => `▼ ${e.timeStr} (${e.height.toFixed(2)}m)`).join(`<br>`);
+        const maxH = Math.max(...adjusted.map(e => e.height));
+        const minH = Math.min(...adjusted.map(e => e.height));
+        const range = (maxH - minH).toFixed(2);
+        const solText = `M: ${d.solunarMajor.map(x => x.label).join(`, `)}<br><span style="color:var(--on-surface-variant);">m: ${d.solunarMinor.map(x => x.label).join(`, `)}</span>`;
+
+        return `
+          <tr class="${d.index === appState.dayIdx ? `active-day-row` : ``}" onclick="selectDay(${d.index})" style="cursor:pointer;">
+            <td><strong>${d.shortLabel}</strong><br><span style="font-size:0.75rem; color:var(--on-surface-variant);">${d.moonPhase}</span></td>
+            <td style="font-family:var(--font-label); font-size:0.8rem;">${highs}</td>
+            <td style="font-family:var(--font-label); font-size:0.8rem;">${lows}</td>
+            <td class="td-num">${range} m</td>
+            <td class="td-num"><span class="status-chip chip-cyan">${d.coefLabel}</span></td>
+            <td style="font-family:var(--font-label); font-size:0.78rem;">${solText}</td>
+          </tr>
+        `;
+      }).join(``);
+    }
+
+    function renderTideChart() {
+      const canvas = document.getElementById(`tide-chart`);
+      if (!canvas || typeof Chart === `undefined`) return;
+
+      const dayObj = FORECAST_DAYS[appState.dayIdx];
+      const spot = getSpotById(appState.spotId);
+
+      const cs = getComputedStyle(document.documentElement);
+      const cPrimary = cs.getPropertyValue(`--data-1`).trim();
+      const cPrimaryFill = cs.getPropertyValue(`--data-1-fill`).trim();
+      const cSecondary = cs.getPropertyValue(`--data-2`).trim();
+      const cSecondaryFill = cs.getPropertyValue(`--data-2-fill`).trim();
+      const cAmber = cs.getPropertyValue(`--data-3`).trim();
+      const cText = cs.getPropertyValue(`--on-surface-variant`).trim();
+      const cGrid = cs.getPropertyValue(`--outline-variant`).trim();
+      const cOnSurface = cs.getPropertyValue(`--on-surface`).trim();
+
+      const labels = [];
+      const tideHeights = [];
+      const waveHeights = [];
+      const pointRadii = [];
+      const pointColors = [];
+
+      for (let h = 0; h < 24; h++) {
+        labels.push(`${String(h).padStart(2, `0`)}:00`);
+        const t = computeTideAtHour(dayObj, spot, h);
+        const w = computeWeatherAtHour(dayObj, spot, h);
+        const sol = getSolunarStatusAtHour(dayObj, h);
+        tideHeights.push(+t.height.toFixed(2));
+        waveHeights.push(w.waveM);
+
+        if (h === appState.hour) {
+          pointRadii.push(7);
+          pointColors.push(cOnSurface);
+        } else if (sol.active) {
+          pointRadii.push(4.5);
+          pointColors.push(cAmber);
+        } else {
+          pointRadii.push(2);
+          pointColors.push(cPrimary);
+        }
+      }
+
+      const summaryEl = document.getElementById(`chart-day-summary`);
+      if (summaryEl) {
+        summaryEl.textContent = `Alba ${dayObj.sunrise} · Tramonto ${dayObj.sunset} · ${dayObj.fullDate}`;
+      }
+
+      if (tideChartInstance) {
+        tideChartInstance.destroy();
+      }
+
+      tideChartInstance = new Chart(canvas, {
+        type: `line`,
+        data: {
+          labels,
+          datasets: [
+            {
+              label: `Marea (m vs NMM)`,
+              data: tideHeights,
+              borderColor: cPrimary,
+              backgroundColor: cPrimaryFill,
+              borderWidth: 2.5,
+              fill: true,
+              tension: 0.4,
+              pointRadius: pointRadii,
+              pointBackgroundColor: pointColors,
+              pointBorderColor: cOnSurface,
+              yAxisID: `yTide`
+            },
+            {
+              label: `Onda locale (m)`,
+              data: waveHeights,
+              type: `bar`,
+              backgroundColor: cSecondaryFill,
+              borderColor: cSecondary,
+              borderWidth: 1,
+              borderRadius: 3,
+              yAxisID: `yWave`
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: `index`, intersect: false },
+          plugins: {
+            legend: {
+              labels: {
+                color: cText,
+                font: { family: `Geist Mono`, size: 11 }
+              }
+            },
+            tooltip: {
+              callbacks: {
+                afterBody: (items) => {
+                  const hr = items[0].dataIndex;
+                  const sol = getSolunarStatusAtHour(dayObj, hr);
+                  return sol.active ? `★ ${sol.label} (${sol.window})` : `Luce: ${hr >= dayObj.sunriseHr && hr <= dayObj.sunsetHr ? `Diurna` : `Notturna`}`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: cGrid, drawBorder: false },
+              ticks: { color: cText, font: { family: `Geist Mono`, size: 10 }, maxTicksLimit: 12 }
+            },
+            yTide: {
+              type: `linear`,
+              position: `left`,
+              min: -1.1,
+              max: 1.1,
+              grid: { color: cGrid },
+              ticks: {
+                color: cPrimary,
+                font: { family: `Geist Mono`, size: 10 },
+                callback: v => `${v >= 0 ? `+` : ``}${v.toFixed(1)}m`
+              }
+            },
+            yWave: {
+              type: `linear`,
+              position: `right`,
+              min: 0,
+              max: 2.5,
+              grid: { display: false },
+              ticks: {
+                color: cSecondary,
+                font: { family: `Geist Mono`, size: 10 },
+                callback: v => `${v.toFixed(1)}m`
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function renderFavoritesStrip() {
+      const container = document.getElementById(`fav-list-container`);
+      const favBtn = document.getElementById(`fav-toggle-btn`);
+      const favLabel = document.getElementById(`fav-btn-label`);
+      const isFav = appState.favorites.includes(appState.spotId);
+
+      if (favBtn && favLabel) {
+        favBtn.classList.toggle(`is-fav`, isFav);
+        favBtn.setAttribute(`aria-pressed`, isFav ? `true` : `false`);
+        favLabel.textContent = isFav ? `Salvato` : `Salva Spot`;
+      }
+
+      if (!container) return;
+      if (appState.favorites.length === 0) {
+        container.innerHTML = `Nessuno spot salvato — premi «Salva Spot» per memorizzare le tue poste preferite a Tenerife.`;
+        return;
+      }
+
+      container.innerHTML = appState.favorites.map(id => {
+        const s = getSpotById(id);
+        return `<button type="button" class="fav-chip-btn" onclick="onSpotChange('${s.id}')">${s.name.split(` (`)[0]}</button>`;
+      }).join(` `);
+    }
+
+    // =========================================================================
+    // VISIBILITY CALCULATOR HANDLERS (Dedicated dual-input sync)
+    // =========================================================================
+
+    function recomputeVisibilityCalc() {
+      const c = appState.calc;
+      const vis = calculateVisibilityMeters(c.wave, c.period, c.exposure, c.substrate, c.coef);
+
+      const outEl = document.getElementById(`calc-vis-output`);
+      const badgeEl = document.getElementById(`calc-quality-badge`);
+      const tipEl = document.getElementById(`calc-technique-tip`);
+      const breakEl = document.getElementById(`calc-breakdown`);
+
+      if (outEl) outEl.textContent = `${vis.toFixed(1)} m`;
+
+      if (badgeEl && tipEl) {
+        badgeEl.className = `status-chip`;
+        if (vis >= 16) {
+          badgeEl.textContent = `ECCELLENTE`;
+          badgeEl.classList.add(`chip-positive`);
+          tipEl.textContent = `Ideale per aspetto profondo e caduta`;
+        } else if (vis >= 11) {
+          badgeEl.textContent = `BUONA`;
+          badgeEl.classList.add(`chip-cyan`);
+          tipEl.textContent = `Ottima per agguato e aspetto medio`;
+        } else if (vis >= 6) {
+          badgeEl.textContent = `DISCRETA`;
+          badgeEl.classList.add(`chip-warning`);
+          tipEl.textContent = `Preferire agguato in schiuma e tana`;
+        } else {
+          badgeEl.textContent = `SCARSA`;
+          badgeEl.classList.add(`chip-danger`);
+          tipEl.textContent = `Forte risospensione: valutare cambio versante`;
+        }
+      }
+
+      if (breakEl) {
+        const expLabel = c.exposure === `sheltered` ? `riparata` : c.exposure === `cross` ? `laterale` : `esposta`;
+        const subLabel = c.substrate === `rock` ? `basalto puro` : c.substrate === `mixed` ? `misto roccia/sabbia` : `sabbia fine`;
+        breakEl.textContent = `Parametri attivi: onda ${c.wave.toFixed(1)} m a ${c.period} s su costa ${expLabel}, fondale ${subLabel} e coefficiente di marea ${c.coef}.`;
+      }
+
+      persistAppState();
+    }
+
+    function syncCalcWaveFromSlider(val) {
+      const num = parseFloat(val);
+      appState.calc.wave = num;
+      const el = document.getElementById(`calc-wave-num`);
+      if (el) el.value = num;
+      recomputeVisibilityCalc();
+    }
+    function syncCalcWaveFromNumber(val) {
+      const num = Math.max(0.2, Math.min(3.0, parseFloat(val) || 0.5));
+      appState.calc.wave = num;
+      const el = document.getElementById(`calc-wave-slider`);
+      if (el) el.value = num;
+      recomputeVisibilityCalc();
+    }
+
+    function syncCalcPeriodFromSlider(val) {
+      const num = parseInt(val, 10);
+      appState.calc.period = num;
+      const el = document.getElementById(`calc-period-num`);
+      if (el) el.value = num;
+      recomputeVisibilityCalc();
+    }
+    function syncCalcPeriodFromNumber(val) {
+      const num = Math.max(4, Math.min(18, parseInt(val, 10) || 12));
+      appState.calc.period = num;
+      const el = document.getElementById(`calc-period-slider`);
+      if (el) el.value = num;
+      recomputeVisibilityCalc();
+    }
+
+    function syncCalcCoefFromSlider(val) {
+      const num = parseInt(val, 10);
+      appState.calc.coef = num;
+      const el = document.getElementById(`calc-coef-num`);
+      if (el) el.value = num;
+      recomputeVisibilityCalc();
+    }
+    function syncCalcCoefFromNumber(val) {
+      const num = Math.max(20, Math.min(120, parseInt(val, 10) || 55));
+      appState.calc.coef = num;
+      const el = document.getElementById(`calc-coef-slider`);
+      if (el) el.value = num;
+      recomputeVisibilityCalc();
+    }
+
+    function applyCalcInputsToDOM() {
+      const c = appState.calc;
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+      setVal(`calc-wave-slider`, c.wave);
+      setVal(`calc-wave-num`, c.wave);
+      setVal(`calc-period-slider`, c.period);
+      setVal(`calc-period-num`, c.period);
+      setVal(`calc-exposure`, c.exposure);
+      setVal(`calc-substrate`, c.substrate);
+      setVal(`calc-coef-slider`, c.coef);
+      setVal(`calc-coef-num`, c.coef);
+    }
+
+    function syncCalcFromSpot() {
+      const dayObj = FORECAST_DAYS[appState.dayIdx];
+      const spot = getSpotById(appState.spotId);
+      const wx = computeWeatherAtHour(dayObj, spot, appState.hour);
+      appState.calc = {
+        wave: Math.min(3.0, Math.max(0.2, +wx.waveM.toFixed(1))),
+        period: wx.periodS,
+        exposure: spot.exposureKey,
+        substrate: spot.substrateKey,
+        coef: dayObj.coefAvg
+      };
+      applyCalcInputsToDOM();
+      recomputeVisibilityCalc();
+      showFeedback(`Calcolatore sincronizzato con ${spot.name.split(` (`)[0]}`);
+    }
+
+    function onCalcSelectChange() {
+      const expEl = document.getElementById(`calc-exposure`);
+      const subEl = document.getElementById(`calc-substrate`);
+      if (expEl) appState.calc.exposure = expEl.value;
+      if (subEl) appState.calc.substrate = subEl.value;
+      recomputeVisibilityCalc();
+    }
+
+    // Bind select changes for calc (already handled via onchange, kept as no-op init hook)
+    function setupCalcListeners() {}
+
+    // =========================================================================
+    // INTERACTION HANDLERS (Hoisted function declarations)
+    // =========================================================================
+
+    function showFeedback(msg) {
+      const el = document.getElementById(`action-feedback`);
+      if (!el) return;
+      el.textContent = msg;
+      setTimeout(() => {
+        if (el.textContent === msg) el.textContent = ``;
+      }, 3200);
+    }
+
+    function onSpotChange(spotId) {
+      appState.spotId = spotId;
+      const sel = document.getElementById(`spot-select`);
+      if (sel) sel.value = spotId;
+      updateDashboard();
+      persistAppState();
+    }
+
+    function selectDay(dayIdx) {
+      appState.dayIdx = dayIdx;
+      [0, 1, 2].forEach(i => {
+        const b = document.getElementById(`day-btn-${i}`);
+        if (b) b.classList.toggle(`active`, i === dayIdx);
+      });
+      updateDashboard();
+      persistAppState();
+    }
+
+    function onHourChange(val) {
+      appState.hour = parseInt(val, 10);
+      updateDashboard();
+      persistAppState();
+    }
+
+    function filterMapZone(zoneKey) {
+      appState.zoneFilter = zoneKey;
+      [`all`, `suroeste`, `sureste`, `nordeste`].forEach(k => {
+        const b = document.getElementById(`zfilter-${k}`);
+        if (b) b.classList.toggle(`active`, k === zoneKey);
+      });
+      renderMapSpots();
+      persistAppState();
+    }
+
+    function jumpToWindow(dayIdx, hour) {
+      appState.dayIdx = dayIdx;
+      appState.hour = hour;
+      const slider = document.getElementById(`hour-slider`);
+      if (slider) slider.value = hour;
+      selectDay(dayIdx);
+      showFeedback(`Orario impostato alle ${String(hour).padStart(2, `0`)}:00`);
+    }
+
+    function toggleFavoriteSpot() {
+      const idx = appState.favorites.indexOf(appState.spotId);
+      if (idx >= 0) {
+        appState.favorites.splice(idx, 1);
+        showFeedback(`Rimosso dai preferiti`);
+      } else {
+        appState.favorites.push(appState.spotId);
+        showFeedback(`Spot salvato nei preferiti`);
+      }
+      renderFavoritesStrip();
+      persistAppState();
+    }
+
+    function exportBriefing() {
+      const dayObj = FORECAST_DAYS[appState.dayIdx];
+      const spot = getSpotById(appState.spotId);
+      const ev = computeSpearfishingScore(dayObj, spot, appState.hour);
+
+      const content = [
+        `BRIEFING PESCA IN APNEA — TENERIFE`,
+        `==================================================`,
+        `Spot: ${spot.name} (${spot.zoneLabel})`,
+        `Coordinate: ${spot.coordsText} · Porto ref.: ${spot.portRef}`,
+        `Data e Ora: ${dayObj.fullDate} alle ${String(appState.hour).padStart(2, `0`)}:00 (WET)`,
+        ``,
+        `VALUTAZIONE SINTETICA`,
+        `- Indice Pesca in Apnea: ${ev.total}/100`,
+        `- Temperatura Acqua (SST): ${ev.wx.sst.toFixed(1)} °C`,
+        `- Onda locale / Swell: ${ev.wx.waveM.toFixed(1)} m @ ${ev.wx.periodS} s (${ev.wx.swellDirName})`,
+        `- Vento locale: ${ev.wx.windKt} kt (${ev.wx.windKmh} km/h) ${ev.wx.windDirName} · ${spot.shelterLabel}`,
+        `- Visibilità subacquea stimata: ${ev.visM.toFixed(1)} m`,
+        `- Marea: ${ev.tide.height >= 0 ? `+` : ``}${ev.tide.height.toFixed(2)} m (${ev.tide.stateLabel}) · Coef: ${dayObj.coefLabel}`,
+        `- Prossimo estremo: ${ev.tide.nextExtLabel}`,
+        `- Fase Solunare: ${dayObj.moonPhase} · Maggiori: ${dayObj.solunarMajor.map(m => m.label).join(`, `)}`,
+        ``,
+        `SPECIE TARGET: ${spot.species.map(s => `${s.name} (${s.local}, ${s.depth})`).join(`; `)}`,
+        `VINCOLO LEGALE LOCALE: ${spot.legalNote}`,
+        `NORMATIVA CANARIE: Rispettare >=250 m da spiagge, >=500 m da porti, boa segnasub obbligatoria, licenza Clase 2.`,
+        `AVVERTENZA: Stime basate su modello previsionale per pianificazione; non sostituiscono le tavole ufficiali IHM.`
+      ].join(`\n`);
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+        window.notebookAppApi.triggerFileDownload({
+          content,
+          contentType: `text/plain`,
+          encoding: `UTF-8`,
+          filename: `briefing_tenerife_${spot.id}_${dayObj.id}.txt`
+        });
+        showFeedback(`Briefing esportato`);
+      } else {
+        showFeedback(`Briefing pronto`);
+      }
+    }
+
+    function updateDashboard() {
+      const dayObj = FORECAST_DAYS[appState.dayIdx];
+      const spot = getSpotById(appState.spotId);
+      const evalData = computeSpearfishingScore(dayObj, spot, appState.hour);
+
+      renderKPIs(evalData, dayObj, spot);
+      renderMapSpots();
+      renderSpotDetails(evalData, spot);
+      renderBestWindows(spot);
+      renderTideTable();
+      renderTideChart();
+      renderFavoritesStrip();
+    }
+
+    // =========================================================================
+    // STATE PERSISTENCE (notebookAppApi)
+    // =========================================================================
+
+    async function persistAppState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+        try {
+          await window.notebookAppApi.setAppState(appState);
+        } catch (e) {
+          // Ignore persistence errors silently in non-hosted preview
+        }
+      }
+    }
+
+    async function initApp() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === `object`) {
+            appState = {
+              ...appState,
+              ...saved,
+              calc: { ...appState.calc, ...(saved.calc || {}) },
+              favorites: Array.isArray(saved.favorites) ? saved.favorites : []
+            };
+          }
+        } catch (e) {
+          // Fallback to default state
+        }
+      }
+
+      populateSpotSelector();
+      setupCalcListeners();
+
+      // Sync DOM controls to restored state
+      const slider = document.getElementById(`hour-slider`);
+      if (slider) slider.value = appState.hour;
+
+      [0, 1, 2].forEach(i => {
+        const b = document.getElementById(`day-btn-${i}`);
+        if (b) b.classList.toggle(`active`, i === appState.dayIdx);
+      });
+      [`all`, `suroeste`, `sureste`, `nordeste`].forEach(k => {
+        const b = document.getElementById(`zfilter-${k}`);
+        if (b) b.classList.toggle(`active`, k === appState.zoneFilter);
+      });
+
+      applyCalcInputsToDOM();
+      recomputeVisibilityCalc();
+      updateDashboard();
+
+      if (typeof lucide !== `undefined`) {
+        lucide.createIcons();
+      }
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener(`DOMContentLoaded`, initApp);
+  </script>
+</body>
+</html>
